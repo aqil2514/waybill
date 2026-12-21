@@ -16,7 +16,7 @@
  <a class="brand" href="#"><img src="img/ikon.svg" alt=""><span class="cond">Waybill</span></a>
  <div class="links">
   <a href="#cara-kerja">Cara kerja</a><a href="#fitur">Fitur</a><a href="#batasan">Batasan</a>
-  <a class="unduh" href="https://github.com/aqil2514/waybill/releases/latest">Unduh</a>
+  <a class="unduh" data-unduh href="https://github.com/aqil2514/waybill/releases/latest">Unduh</a>
  </div>
 </nav>
 <div class="tape"></div>
@@ -26,7 +26,7 @@
   <span class="tag">Aplikasi desktop · Windows</span>
   <h1 class="cond">Video sudah jadi. <em>Tinggal dikirim.</em></h1>
   <p class="lead">Waybill membaca folder video per akun di Cloudflare R2, lalu menyusunnya jadi antrean unggah per akun, per tanggal, dan per platform.</p>
-  <a class="btn y" href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a><a class="btn" href="https://github.com/aqil2514/waybill">Lihat di GitHub</a>
+  <a class="btn y" data-unduh href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a><a class="btn" href="https://github.com/aqil2514/waybill">Lihat di GitHub</a>
   <div class="plat"><b>YT</b><b>IG</b><b>TT</b><b>FB</b> <span class="platnama">YouTube Shorts · Instagram Reels · TikTok · Facebook</span></div>
  </div>
  <div class="label hs only-laptop" aria-label="Contoh Label Kirim">
@@ -124,9 +124,24 @@
 
 <section class="cta" id="unduh">
  <h2 class="cond">Siap kirim<br>minggu ini?</h2>
- <div class="r"><a class="btn k" href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a>
+ <div class="r"><a class="btn k" data-unduh href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a>
  <p>Pemasang ada di halaman GitHub Releases. Pemasangnya belum ditandatangani sertifikat, jadi Windows bisa menampilkan "Windows melindungi PC Anda".</p></div>
 </section>
 <footer><b>WAYBILL</b><span>Aplikasi pengunggah konten untuk Windows</span><a class="r" href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a></footer>
+<script>
+// Arahkan tombol Unduh langsung ke pemasang (.exe) rilis terbaru.
+// Kalau gagal (offline, batas API), tombol tetap menuju halaman Releases.
+fetch("https://api.github.com/repos/aqil2514/waybill/releases/latest")
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (rel) {
+    if (!rel || !rel.assets) return;
+    var exe = rel.assets.find(function (a) { return /-setup\.exe$/.test(a.name); });
+    if (!exe) return;
+    document.querySelectorAll("a[data-unduh]").forEach(function (a) {
+      a.href = exe.browser_download_url;
+    });
+  })
+  .catch(function () {});
+</script>
 </body>
 </html>
