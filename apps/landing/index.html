@@ -15,7 +15,7 @@
 <nav>
  <a class="brand" href="#"><img src="img/ikon.svg" alt=""><span class="cond">Waybill</span></a>
  <div class="links">
-  <a href="#cara-kerja">Cara kerja</a><a href="#fitur">Fitur</a><a href="#batasan">Batasan</a>
+  <a href="#demo">Demo</a><a href="#cara-kerja">Cara kerja</a><a href="#fitur">Fitur</a><a href="#batasan">Batasan</a>
   <a class="unduh" data-unduh href="https://github.com/aqil2514/waybill/releases/latest">Unduh</a>
  </div>
 </nav>
@@ -25,7 +25,7 @@
  <div class="l">
   <span class="tag">Aplikasi desktop · Windows</span>
   <h1 class="cond">Video sudah jadi. <em>Tinggal dikirim.</em></h1>
-  <p class="lead">Waybill membaca folder video per akun di Cloudflare R2, lalu menyusunnya jadi antrean unggah per akun, per tanggal, dan per platform.</p>
+  <p class="lead">Waybill membaca folder video per akun di Cloudflare R2, lalu menyusunnya jadi antrean unggah per akun, per tanggal, dan per platform. Untuk YouTube, videonya bisa langsung dikirim dan dijadwalkan dari aplikasi.</p>
   <a class="btn y" data-unduh href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a><a class="btn" href="https://github.com/aqil2514/waybill">Lihat di GitHub</a>
   <div class="plat"><b>YT</b><b>IG</b><b>TT</b><b>FB</b> <span class="platnama">YouTube Shorts · Instagram Reels · TikTok · Facebook</span></div>
  </div>
@@ -52,20 +52,25 @@
  <div class="cap"><span>KALENDER · MINGGU 52 · 4 AKUN · 34 VIDEO DARI R2</span><span>Tangkapan layar asli, bukan mockup</span></div>
 </section>
 
+<section class="shot demo" id="demo">
+ <div class="frame"><video src="img/demo-waybill.mp4" poster="img/demo-waybill-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Demo Waybill: mengirim dan menjadwalkan video ke YouTube dalam empat langkah"></video></div>
+ <div class="cap"><span>DEMO 39 DETIK · KIRIM DAN JADWALKAN KE YOUTUBE · REKAMAN ASLI</span><span>Bagian menunggu dipercepat</span></div>
+</section>
+
 <section class="story" id="kenapa">
  <div class="l">
   <div class="eyebrow">Kenapa Waybill dibuat</div>
   <h2>Mesin membuat. Manusia meneruskan.</h2>
   <p>Di balik empat akun ini, asisten AI yang membuat videonya lalu mengunggahnya ke Cloudflare R2. Bagian itu sudah berjalan sendiri.</p>
   <p>Yang tersisa adalah langkah terakhir: meneruskan tiap video ke YouTube, Instagram, TikTok, dan Facebook, di akun yang benar dan pada hari yang benar. Langkah itu tetap dikerjakan manusia.</p>
-  <p>Waybill dibuat untuk manusia di langkah itu. Ia membaca apa yang sudah ditaruh di R2, menyusunnya jadi antrean, dan menyiapkan paketnya, supaya yang meneruskan tidak perlu menebak video mana, ke akun mana, dan kapan.</p>
+  <p>Waybill dibuat untuk manusia di langkah itu. Ia membaca apa yang sudah ditaruh di R2, menyusunnya jadi antrean, dan menyiapkan paketnya, supaya yang meneruskan tidak perlu menebak video mana, ke akun mana, dan kapan. Untuk YouTube, Waybill sekalian mengirim dan menjadwalkannya setelah kamu memeriksa isinya.</p>
  </div>
  <div class="chain">
   <div class="link"><div class="who">Asisten AI</div><div class="what"><b>PENGIRIM</b>Membuat video, mengunggahnya ke folder akun di R2</div></div>
   <div class="arrow">↓ &nbsp;tersimpan di bucket</div>
   <div class="link"><div class="who">Waybill</div><div class="what"><b>SURAT JALAN</b>Menyusun antrean per akun, tanggal, dan platform, lalu menyiapkan paket</div></div>
   <div class="arrow">↓ &nbsp;paket siap</div>
-  <div class="link me"><div class="who">Kamu</div><div class="what"><b>KURIR</b>Meneruskan ke tiap platform, lalu menandai terjadwal</div></div>
+  <div class="link me"><div class="who">Kamu</div><div class="what"><b>KURIR</b>Memeriksa, lalu meneruskan: YouTube langsung dari Waybill, platform lain lewat halaman unggahnya</div></div>
  </div>
 </section>
 
@@ -75,8 +80,8 @@
  <div class="steps">
   <div class="step"><div class="n">01</div><div><h3>Taruh di R2</h3><p>Simpan video di satu bucket, satu folder per akun. Waybill memindainya untuk mengisi kalender.</p></div></div>
   <div class="step"><div class="n">02</div><div><h3>Pilih tanggal</h3><p>Beri tanggal pada video dari baki belum bertanggal. Tanggal ditulis ke manifest.json.</p><p class="mono">ada peringatan slot kembar</p></div></div>
-  <div class="step"><div class="n">03</div><div><h3>Siapkan paket</h3><p>Unduh video dengan cek SHA256, salin judul dan caption, lalu buka halaman unggah di profil browser akun itu.</p></div></div>
-  <div class="step"><div class="n">04</div><div><h3>Unggah, tandai</h3><p>Kamu yang menekan tombol unggah di platform. Setelah itu tandai terjadwal, dan tempel URL setelah tayang.</p></div></div>
+  <div class="step"><div class="n">03</div><div><h3>Siapkan paket</h3><p>Unduh video dengan cek SHA256. Untuk platform selain YouTube, salin caption lalu buka halaman unggah di profil browser akun itu.</p></div></div>
+  <div class="step"><div class="n">04</div><div><h3>Kirim, jadwalkan</h3><p>YouTube: periksa isian lalu tekan Kirim dan jadwalkan; Waybill mengunggah dan mencatatnya. Platform lain: kamu yang menekan tombol unggah, lalu tandai terjadwal.</p></div></div>
  </div>
 </section>
 
@@ -96,7 +101,7 @@
  </div>
  <div class="feat">
   <div class="txt"><span class="tag">03 · Pengaturan</span><h3>Tiap akun punya jalurnya</h3>
-   <ul><li>Koneksi R2 dengan tes koneksi</li><li>Platform aktif dan jam rilis bawaan per akun</li><li>Browser dan profil Chrome atau Edge per akun</li></ul></div>
+   <ul><li>Koneksi R2 dengan tes koneksi</li><li>Platform aktif dan jam rilis bawaan per akun</li><li>Browser dan profil Chrome atau Edge per akun</li><li>Sambungan akun YouTube untuk kirim langsung</li></ul></div>
   <div class="pic hs"><div class="in"><img src="img/akun.png" alt="Pengaturan akun di Waybill" loading="lazy"></div></div>
  </div>
 </section>
@@ -116,8 +121,8 @@
  <div class="eyebrow">Biar jelas dari awal</div>
  <h2 style="margin-bottom:40px">Yang tidak dilakukan Waybill.</h2>
  <div class="no">
-  <div><h3>Tidak mengunggah otomatis</h3><p>Unggah tetap kamu lakukan sendiri di tiap platform. Waybill hanya menyiapkan paketnya.</p></div>
-  <div><h3>Tidak menyimpan kuncimu di server</h3><p>Kunci R2 disimpan hanya di perangkatmu. Pakai token yang dibatasi ke satu bucket.</p></div>
+  <div><h3>Belum semua platform otomatis</h3><p>Baru YouTube yang dikirim langsung dari Waybill. Instagram, TikTok, dan Facebook masih kamu unggah sendiri; Waybill menyiapkan paketnya.</p></div>
+  <div><h3>Tidak menyimpan kuncimu di server</h3><p>Kunci R2 dan izin YouTube disimpan hanya di perangkatmu, di penyimpanan kata sandi Windows. Pakai token yang dibatasi ke satu bucket.</p></div>
   <div><h3>Belum ada Android</h3><p>Saat ini Waybill hanya untuk Windows. Versi Android ditunda dulu.</p></div>
  </div>
 </section>
