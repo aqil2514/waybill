@@ -1,7 +1,8 @@
+import { useEffect } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 
 import UpdateBanner from "./components/UpdateBanner";
-import { isR2Configured } from "./lib/settings";
+import { isR2Configured, migrateR2Secret } from "./lib/settings";
 import Kalender from "./pages/Kalender";
 import Pengaturan from "./pages/Pengaturan";
 import Riwayat from "./pages/Riwayat";
@@ -31,6 +32,11 @@ function Header() {
 }
 
 export default function App() {
+  // F21: pindahkan kunci rahasia R2 lama dari localStorage ke Credential Manager (sekali).
+  useEffect(() => {
+    void migrateR2Secret();
+  }, []);
+
   return (
     <>
       <Header />

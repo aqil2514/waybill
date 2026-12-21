@@ -1,6 +1,8 @@
 // Pengaturan lokal: koneksi R2 dan daftar akun.
 // Disimpan di localStorage webview (hanya di perangkat ini, tidak masuk repo).
-// Semua akses lewat modul ini supaya mudah dipindah ke penyimpanan Rust/OS nanti.
+// Kunci rahasia R2 TIDAK disimpan di sini: ia ada di Windows Credential Manager (F21),
+// ditulis dan dibaca oleh sisi Rust. Di localStorage hanya ada penanda `secretSaved`.
+import { invoke } from "@tauri-apps/api/core";
 
 export type PlatformKey = "YT" | "IG" | "TT" | "FB";
 
@@ -25,8 +27,14 @@ export interface R2Config {
   endpoint: string;
   bucket: string;
   accessKeyId: string;
+  /** Hanya penampung isian di Pengaturan sebelum disimpan. Kosong = pakai yang di Credential Manager. */
   secretAccessKey: string;
+  /** Penanda bahwa kunci rahasia sudah tersimpan di Credential Manager. */
+  secretSaved: boolean;
 }
+
+/** Nama rahasia di Credential Manager (harus sama dengan secrets.rs). */
+export const R2_SECRET_NAME = "r2-secret-access-key";
 
 /** Browser dan profil tempat halaman unggah akun ini dibuka (supaya sudah login ke akun itu). */
 export interface BrowserChoice {
@@ -67,6 +75,7 @@ export const EMPTY_R2: R2Config = {
   bucket: "",
   accessKeyId: "",
   secretAccessKey: "",
+  secretSaved: false,
 };
 
 const all = (time: string): Account["platforms"] => ({ YT: time, IG: time, TT: time, FB: time });
@@ -97,8 +106,47 @@ export function loadR2(): R2Config {
   return read<R2Config>(R2_KEY, EMPTY_R2);
 }
 
-export function saveR2(config: R2Config): void {
-  localStorage.setItem(R2_KEY, JSON.stringify(config));
+function writeR2Marker(config: R2Config, secretSaved: boolean): void {
+  // Sengaja tanpa secretAccessKey.
+  const { endpoint, bucket, accessKeyId } = config;
+  localStorage.setItem(R2_KEY, JSON.stringify({ endpoint, bucket, accessKeyId, secretSaved }));
+}
+
+/**
+ * Menyimpan koneksi R2. Kunci rahasia yang baru diketik ditulis ke Credential Manager lebih dulu;
+ * kalau gagal, tidak ada yang berubah dan galatnya dilempar. Hasilnya tanpa kunci rahasia.
+ */
+export async function persistR2(config: R2Config): Promise<R2Config> {
+  let secretSaved = config.secretSaved;
+  if (config.secretAccessKey.trim()) {
+    await invoke<void>("secret_set", { name: R2_SECRET_NAME, value: config.secretAccessKey });
+    secretSaved = true;
+  }
+  writeR2Marker(config, secretSaved);
+  return { ...config, secretAccessKey: "", secretSaved };
+}
+
+/** Meminta kunci rahasia dari Credential Manager (hanya untuk tombol Tampilkan di Pengaturan). */
+export function revealR2Secret(): Promise<string | null> {
+  return invoke<string | null>("secret_get", { name: R2_SECRET_NAME });
+}
+
+/**
+ * Migrasi sekali: kalau localStorage lama masih menyimpan kunci rahasia, pindahkan ke
+ * Credential Manager lalu hapus dari localStorage. Aman dipanggil berulang.
+ */
+export async function migrateR2Secret(): Promise<void> {
+  try {
+    const raw = localStorage.getItem(R2_KEY);
+    if (!raw) return;
+    const stored = JSON.parse(raw) as Partial<R2Config>;
+    const legacy = (stored.secretAccessKey ?? "").trim();
+    if (!legacy) return;
+    await invoke<void>("secret_set", { name: R2_SECRET_NAME, value: legacy });
+    writeR2Marker({ ...EMPTY_R2, ...stored }, true);
+  } catch {
+    // Di luar jendela Tauri atau Credential Manager gagal: biarkan data lama apa adanya.
+  }
 }
 
 const URLS_KEY = "cs.uploadUrls";
@@ -139,5 +187,7 @@ export function saveAccounts(accounts: Account[]): void {
 }
 
 export function isR2Configured(config: R2Config = loadR2()): boolean {
-  return Boolean(config.endpoint && config.bucket && config.accessKeyId && config.secretAccessKey);
+  return Boolean(
+    config.endpoint && config.bucket && config.accessKeyId && (config.secretAccessKey || config.secretSaved),
+  );
 }

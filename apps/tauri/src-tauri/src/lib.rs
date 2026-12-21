@@ -3,6 +3,7 @@ mod manifest;
 mod prepare;
 mod r2;
 mod scan;
+mod secrets;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -23,7 +24,11 @@ pub fn run() {
             prepare::local_status,
             prepare::delete_download,
             browser::list_browsers,
-            browser::open_in_browser
+            browser::open_in_browser,
+            secrets::secret_set,
+            secrets::secret_has,
+            secrets::secret_get,
+            secrets::secret_delete
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

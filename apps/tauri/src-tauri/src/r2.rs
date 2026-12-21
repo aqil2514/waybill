@@ -17,6 +17,8 @@ pub struct R2Config {
     pub endpoint: String,
     pub bucket: String,
     pub access_key_id: String,
+    /// Kosong = ambil dari Credential Manager (F21). Frontend tidak lagi menyimpan kunci ini.
+    #[serde(default)]
     pub secret_access_key: String,
 }
 
@@ -35,6 +37,15 @@ pub struct R2TestResult {
 pub struct ObjectMeta {
     pub key: String,
     pub size: u64,
+}
+
+/// Kunci rahasia: dari frontend bila dikirim (masa migrasi), selain itu dari Credential Manager.
+fn resolve_secret(config: &R2Config) -> Result<String, String> {
+    if config.secret_access_key.trim().is_empty() {
+        crate::secrets::r2_secret_access_key()
+    } else {
+        Ok(config.secret_access_key.trim().to_string())
+    }
 }
 
 fn build_bucket(config: &R2Config) -> Result<Bucket, String> {
@@ -91,7 +102,7 @@ pub struct R2Client {
 impl R2Client {
     pub fn new(config: &R2Config) -> Result<Self, String> {
         let bucket = build_bucket(config)?;
-        let credentials = Credentials::new(config.access_key_id.trim(), config.secret_access_key.trim());
+        let credentials = Credentials::new(config.access_key_id.trim(), resolve_secret(config)?.as_str());
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
@@ -219,7 +230,7 @@ impl R2Client {
 #[tauri::command]
 pub async fn test_r2_connection(config: R2Config) -> Result<R2TestResult, String> {
     let bucket = build_bucket(&config)?;
-    let credentials = Credentials::new(config.access_key_id.trim(), config.secret_access_key.trim());
+    let credentials = Credentials::new(config.access_key_id.trim(), resolve_secret(&config)?.as_str());
 
     let mut action = bucket.list_objects_v2(Some(&credentials));
     action.with_delimiter("/");

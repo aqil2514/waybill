@@ -12,9 +12,10 @@ import {
   loadDownloadDir,
   loadR2,
   loadUploadUrls,
+  persistR2,
+  revealR2Secret,
   saveAccounts,
   saveDownloadDir,
-  saveR2,
   saveUploadUrls,
   type Account,
   type BrowserChoice,
@@ -64,6 +65,9 @@ export default function Pengaturan() {
   }, []);
   const [showAccessKey, setShowAccessKey] = useState(false);
   const [showSecret, setShowSecret] = useState(false);
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const [secretError, setSecretError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [tes, setTes] = useState<TesState>({ status: "idle" });
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -165,7 +169,7 @@ export default function Pengaturan() {
   };
 
   const runTes = async () => {
-    if (!r2.endpoint || !r2.bucket || !r2.accessKeyId || !r2.secretAccessKey) {
+    if (!r2.endpoint || !r2.bucket || !r2.accessKeyId || !(r2.secretAccessKey || r2.secretSaved)) {
       setTes({ status: "kosong" });
       return;
     }
@@ -186,12 +190,44 @@ export default function Pengaturan() {
     }
   };
 
-  const save = () => {
-    saveR2(r2);
+  const save = async () => {
+    setSaveError(null);
+    let storedR2: R2Config;
+    try {
+      // Kunci rahasia ditulis ke Credential Manager dulu; kalau gagal, tidak ada yang disimpan.
+      storedR2 = await persistR2(r2);
+    } catch (err) {
+      setSaveError(
+        typeof err === "string" ? err : "Kunci rahasia R2 tidak bisa disimpan. Penyimpanan aman hanya ada di jendela aplikasi Tauri.",
+      );
+      return;
+    }
     saveAccounts(accounts);
     saveUploadUrls(urls);
     saveDownloadDir(downloadDir);
-    setSaved({ r2, accounts, urls, downloadDir: downloadDir.trim() });
+    setR2(storedR2);
+    setRevealed(null);
+    setShowSecret(false);
+    setSaved({ r2: storedR2, accounts, urls, downloadDir: downloadDir.trim() });
+  };
+
+  // Tombol Tampilkan: kalau isian kosong tapi kunci sudah tersimpan, minta nilainya dari Credential Manager.
+  const toggleSecret = async () => {
+    setSecretError(null);
+    if (showSecret) {
+      setShowSecret(false);
+      setRevealed(null);
+      return;
+    }
+    if (!r2.secretAccessKey && r2.secretSaved) {
+      try {
+        setRevealed(await revealR2Secret());
+      } catch (err) {
+        setSecretError(typeof err === "string" ? err : "Tidak bisa membaca kunci dari Credential Manager.");
+        return;
+      }
+    }
+    setShowSecret(true);
   };
 
   return (
@@ -256,15 +292,20 @@ export default function Pengaturan() {
               <input
                 id="r2-secret"
                 type={showSecret ? "text" : "password"}
-                value={r2.secretAccessKey}
+                value={r2.secretAccessKey || (showSecret ? (revealed ?? "") : "")}
+                placeholder={r2.secretSaved ? "tersimpan di Windows Credential Manager (ketik untuk mengganti)" : ""}
                 onChange={(e) => setR2({ ...r2, secretAccessKey: e.target.value.trim() })}
                 spellCheck={false}
                 autoComplete="off"
               />
-              <button type="button" className="link" onClick={() => setShowSecret((v) => !v)}>
+              <button type="button" className="link" onClick={toggleSecret}>
                 {showSecret ? "sembunyi" : "tampil"}
               </button>
             </div>
+            {r2.secretSaved && !r2.secretAccessKey && (
+              <div className="hint">Disimpan di Windows Credential Manager, tidak di berkas pengaturan aplikasi.</div>
+            )}
+            {secretError && <div className="hint">{secretError}</div>}
           </div>
 
           <button type="button" className="btn-primary cond" onClick={runTes} disabled={tes.status === "loading"}>
@@ -535,8 +576,8 @@ export default function Pengaturan() {
         ))}
 
         <div className="savebar">
-          <div className="hint">{dirty ? "Ada perubahan yang belum disimpan" : "Semua perubahan sudah disimpan"}</div>
-          <button type="button" className="btn-save cond" disabled={!dirty} onClick={save}>
+          <div className="hint">{saveError ?? (dirty ? "Ada perubahan yang belum disimpan" : "Semua perubahan sudah disimpan")}</div>
+          <button type="button" className="btn-save cond" disabled={!dirty} onClick={() => void save()}>
             Simpan pengaturan
           </button>
         </div>
