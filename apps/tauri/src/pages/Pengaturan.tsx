@@ -9,8 +9,10 @@ import {
   GOOGLE_CLIENT_SECRET,
   checkYoutube,
   connectYoutube,
+  DEFAULT_YT_CATEGORY,
   disconnectYoutube,
   statusText,
+  YT_CATEGORIES,
   type YoutubeStatus,
 } from "../lib/youtube";
 import {
@@ -707,6 +709,28 @@ export default function Pengaturan() {
                   {account.browser && (
                     <span className="hint">Login dibuka di profil browser akun ini, jadi pilih channel akun ini.</span>
                   )}
+                  <div className="browser-pick">
+                    <select
+                      value={account.ytCategory ?? DEFAULT_YT_CATEGORY}
+                      onChange={(e) => updateAccount(account.id, { ytCategory: e.target.value })}
+                      aria-label="Kategori bawaan YouTube"
+                    >
+                      {YT_CATEGORIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          Kategori: {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={account.ytSynthetic ?? false}
+                        onChange={(e) => updateAccount(account.id, { ytSynthetic: e.target.checked })}
+                      />
+                      Tandai konten AI/sintetis (bawaan)
+                    </label>
+                  </div>
+                  <span className="hint">Bawaan dialog Kirim ke YouTube; bisa diubah per video.</span>
                 </div>
               )}
 

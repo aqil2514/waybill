@@ -16,6 +16,10 @@ export interface PlatformState {
   terjadwalPada: string | null;
   /** URL video di platform, kalau sudah diisi */
   url: string | null;
+  /** "api" kalau diunggah langsung oleh Waybill (F18). */
+  via: string | null;
+  /** ID video di platform untuk unggahan lewat API. */
+  videoId: string | null;
 }
 
 export interface Mp4Info {

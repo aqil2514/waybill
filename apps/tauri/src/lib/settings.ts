@@ -63,6 +63,10 @@ export interface Account {
   browser?: BrowserChoice | null;
   /** Platform aktif beserta jam rilis bawaan (HH:MM). Platform yang tidak ada = nonaktif. */
   platforms: Partial<Record<PlatformKey, string>>;
+  /** Bawaan dialog kirim YouTube (F18): tandai konten AI/sintetis? Bisa diubah per video. */
+  ytSynthetic?: boolean;
+  /** Bawaan dialog kirim YouTube: ID kategori YouTube (lihat YT_CATEGORIES). */
+  ytCategory?: string;
 }
 
 export const ACCOUNT_COLORS = ["#2f7d54", "#1f3a5f", "#b8523a", "#1f7585", "#6b4a8a", "#8a6d1f"];

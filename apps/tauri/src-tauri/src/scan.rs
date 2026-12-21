@@ -69,6 +69,10 @@ pub struct PlatformState {
     pub terjadwal_pada: Option<String>,
     /// URL video di platform (diisi manual setelah tayang), kalau ada.
     pub url: Option<String>,
+    /// "api" kalau diunggah langsung oleh Waybill (F18), kalau tidak kosong.
+    pub via: Option<String>,
+    /// ID video di platform untuk unggahan lewat API.
+    pub video_id: Option<String>,
 }
 
 #[derive(Serialize, Debug)]
@@ -241,6 +245,8 @@ fn build_item(account: &AccountInput, folder: &str, folder_key: &str, files: &BT
                     .map(str::to_string),
                 terjadwal_pada: done.and_then(|v| v.get("terjadwal_pada")).and_then(|v| v.as_str()).map(str::to_string),
                 url: done.and_then(|v| v.get("url")).and_then(|v| v.as_str()).filter(|u| !u.is_empty()).map(str::to_string),
+                via: done.and_then(|v| v.get("via")).and_then(|v| v.as_str()).filter(|u| !u.is_empty()).map(str::to_string),
+                video_id: done.and_then(|v| v.get("id")).and_then(|v| v.as_str()).filter(|u| !u.is_empty()).map(str::to_string),
             }
         })
         .collect();

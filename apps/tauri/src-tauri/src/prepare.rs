@@ -84,12 +84,25 @@ pub async fn prepare_package(
     mp4: Mp4Input,
     thumbnail: Option<String>,
 ) -> Result<PreparedPackage, String> {
-    let remote = remote_folder(&folder)?;
-    let base = base_dir(&app, download_dir.as_deref())?;
-    let dir = local_dir(&base, &account_id, &folder)?;
+    prepare(&app, &config, download_dir.as_deref(), &account_id, &folder, &mp4, thumbnail.as_deref()).await
+}
+
+/// Isi `prepare_package`, dipakai juga oleh unggah langsung (F18).
+pub async fn prepare(
+    app: &tauri::AppHandle,
+    config: &R2Config,
+    download_dir: Option<&str>,
+    account_id: &str,
+    folder: &str,
+    mp4: &Mp4Input,
+    thumbnail: Option<&str>,
+) -> Result<PreparedPackage, String> {
+    let remote = remote_folder(folder)?;
+    let base = base_dir(app, download_dir)?;
+    let dir = local_dir(&base, account_id, folder)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("Tidak bisa membuat folder {}: {e}", dir.display()))?;
 
-    let client = R2Client::new(&config)?;
+    let client = R2Client::new(config)?;
 
     // MP4: pakai yang sudah ada kalau cocok, kalau tidak unduh dan verifikasi.
     let mp4_name = safe_component(&mp4.file)?;
@@ -109,7 +122,7 @@ pub async fn prepare_package(
 
     // Thumbnail: tidak punya checksum di manifest, cukup unduh kalau belum ada.
     let mut thumbnail_path = None;
-    if let Some(name) = thumbnail.as_deref() {
+    if let Some(name) = thumbnail {
         let name = safe_component(name)?;
         let path = dir.join(name);
         if !path.is_file() {

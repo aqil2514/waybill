@@ -26,7 +26,7 @@ pub fn apply_release_date(manifest_text: &str, tanggal: Option<&str>) -> Result<
     serde_json::to_string_pretty(&value).map(|s| s + "\n").map_err(|e| e.to_string())
 }
 
-fn manifest_key(folder: &str) -> Result<String, String> {
+pub(crate) fn manifest_key(folder: &str) -> Result<String, String> {
     let f = folder.trim_start_matches('/');
     if f.is_empty() || !f.ends_with('/') || f.contains("..") || f.contains('\\') {
         return Err("Jalur folder video tidak valid.".to_string());
@@ -107,6 +107,25 @@ pub fn apply_platform_url(manifest_text: &str, platform: &str, url: Option<&str>
             entry.remove("url");
         }
     }
+    render(&value)
+}
+
+/// F20: catat unggahan lewat API. Menandai platform terjadwal (seperti F9) dan menambah `via`, `id`, `url`.
+/// Isian lain di entri itu dan field lain di manifest dipertahankan.
+pub fn apply_api_upload(manifest_text: &str, platform: &str, terjadwal_pada: &str, video_id: &str, url: &str) -> Result<String, String> {
+    if video_id.trim().is_empty() {
+        return Err("ID video kosong.".to_string());
+    }
+    let marked = apply_status(manifest_text, platform, Some(terjadwal_pada))?;
+    let mut value = parse_object(&marked)?;
+    let entry = value
+        .get_mut("status")
+        .and_then(|s| s.get_mut(platform))
+        .and_then(|e| e.as_object_mut())
+        .ok_or("Status platform tidak ditemukan setelah ditandai.".to_string())?;
+    entry.insert("via".to_string(), Value::String("api".to_string()));
+    entry.insert("id".to_string(), Value::String(video_id.to_string()));
+    entry.insert("url".to_string(), Value::String(url.to_string()));
     render(&value)
 }
 
@@ -226,6 +245,22 @@ mod tests {
         assert!(apply_platform_url("{}", "tiktok", Some("https://a.b")).is_err());
         assert!(apply_platform_url(src, "tiktok", Some("ftp://a.b")).is_err());
         assert!(apply_platform_url(src, "tiktok", Some("https://a b")).is_err());
+    }
+
+    #[test]
+    fn unggahan_api_dicatat_dengan_via_id_url_dan_field_lain_aman() {
+        let src = r#"{"id":"x","extra":{"a":1},"status":{"youtube-shorts":null,"tiktok":{"terjadwal_pada":"t"}}}"#;
+        let out = apply_api_upload(src, "youtube-shorts", "2026-12-21T10:00:00+07:00", "abc123", "https://www.youtube.com/shorts/abc123").unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        let yt = &v["status"]["youtube-shorts"];
+        assert_eq!(yt["terjadwal_pada"], "2026-12-21T10:00:00+07:00");
+        assert_eq!(yt["via"], "api");
+        assert_eq!(yt["id"], "abc123");
+        assert_eq!(yt["url"], "https://www.youtube.com/shorts/abc123");
+        assert_eq!(v["status"]["tiktok"]["terjadwal_pada"], "t");
+        assert_eq!(v["extra"]["a"], 1);
+        assert!(apply_api_upload(src, "youtube-shorts", "t", " ", "https://x").is_err());
+        assert!(apply_api_upload(src, "twitter", "t", "id", "https://x").is_err());
     }
 
     #[test]

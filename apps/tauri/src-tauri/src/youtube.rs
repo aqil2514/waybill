@@ -127,7 +127,7 @@ struct TokenResponse {
     error_description: Option<String>,
 }
 
-fn http() -> Result<reqwest::Client, String> {
+pub(crate) fn http() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
         .build()
@@ -181,6 +181,20 @@ async fn refresh_access_token(
         Some("invalid_grant") => Err(RefreshError::Revoked),
         Some(e) => Err(RefreshError::Other(format!("Google menolak: {e}"))),
         None => Err(RefreshError::Other("Balasan Google tidak memuat token.".into())),
+    }
+}
+
+/// Token akses baru untuk akun ini (dari refresh token di Credential Manager). Dipakai unggah langsung (F18).
+pub(crate) async fn access_token(account_id: &str) -> Result<String, String> {
+    let token_key = token_name(account_id)?;
+    let Some(refresh) = secrets::read(&token_key)? else {
+        return Err("Akun YouTube ini belum tersambung. Sambungkan di Pengaturan.".into());
+    };
+    let (client_id, client_secret) = google_credentials()?;
+    match refresh_access_token(&http()?, &client_id, &client_secret, &refresh).await {
+        Ok(t) => Ok(t),
+        Err(RefreshError::Revoked) => Err("Izin YouTube sudah tidak berlaku. Sambungkan ulang di Pengaturan.".into()),
+        Err(RefreshError::Other(e)) => Err(e),
     }
 }
 

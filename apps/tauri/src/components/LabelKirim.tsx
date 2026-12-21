@@ -22,6 +22,8 @@ import {
 } from "../lib/kirim";
 import type { VideoItem } from "../lib/scan";
 import { loadDownloadDir, loadUploadUrls, PLATFORM_NAMES, type Account, type PlatformKey, type R2Config } from "../lib/settings";
+import { checkYoutube, scheduleProblem, statusText, type YoutubeStatus } from "../lib/youtube";
+import KirimYoutubeDialog, { type SentInfo } from "./KirimYoutubeDialog";
 
 interface Props {
   video: VideoItem;
@@ -52,6 +54,8 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  const [kirimOpen, setKirimOpen] = useState(false);
+  const [ytConn, setYtConn] = useState<YoutubeStatus | null>(null);
 
   const platform = active?.state.platform;
   const captionMissing = platform ? video.kurang.includes(`caption:${platform}`) : false;
@@ -80,6 +84,20 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
     };
   }, [r2, video.folder, platform, captionMissing]);
 
+  // Channel tujuan untuk tombol Kirim dan jadwalkan (hanya relevan di tab YT yang belum terjadwal).
+  const ytTab = active?.key === "YT" && active.state.state !== "terjadwal";
+  useEffect(() => {
+    if (!ytTab) return;
+    let cancelled = false;
+    setYtConn(null);
+    checkYoutube(video.accountId)
+      .then((s) => !cancelled && setYtConn(s))
+      .catch(() => !cancelled && setYtConn({ state: "galat", channel: null, pesan: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [ytTab, video.accountId]);
+
   if (!active) {
     return <p className="soon">Akun ini belum punya platform aktif untuk video ini.</p>;
   }
@@ -88,6 +106,16 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
   const yt = active.key === "YT" ? parseYoutube(captionText) : null;
   const done = active.state.state === "terjadwal";
   const defaultTime = account?.platforms[active.key];
+  const sendBlocker =
+    !video.mp4 || video.kurang.includes("mp4")
+      ? "MP4 belum ada di R2"
+      : !video.tanggalRilis
+        ? "beri tanggal dulu"
+        : !active.time
+          ? "isi jam rilis dulu"
+          : video.kurang.includes("caption:youtube-shorts")
+            ? "caption YouTube belum ada"
+            : scheduleProblem(video.tanggalRilis, active.time);
 
   async function copy(text: string, what: string) {
     try {
@@ -155,7 +183,7 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
         ...v,
         platforms: v.platforms.map((p) =>
           p.platform === active.state.platform
-            ? { ...p, state: value ? "terjadwal" : v.kurang.includes(`caption:${p.platform}`) ? "kurang" : "siap", terjadwalPada: ts, url: value ? p.url : null }
+            ? { ...p, state: value ? "terjadwal" : v.kurang.includes(`caption:${p.platform}`) ? "kurang" : "siap", terjadwalPada: ts, url: value ? p.url : null, via: value ? p.via : null, videoId: value ? p.videoId : null }
             : p,
         ),
       }));
@@ -203,6 +231,29 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
     } catch (e) {
       setMsg({ kind: "bad", text: errorText(e, "Jam gagal disimpan.") });
     }
+  }
+
+  /** F18: unggahan lewat API berhasil dan manifest sudah ditulis; samakan tampilan tanpa memindai ulang. */
+  function setelahKirim(info: SentInfo) {
+    const pf = active.state.platform;
+    onPatch((v) => ({
+      ...v,
+      tanggalRilis: info.tanggal,
+      platforms: v.platforms.map((p) =>
+        p.platform === pf
+          ? {
+              ...p,
+              state: "terjadwal",
+              terjadwalPada: info.terjadwalPada,
+              url: info.result.url,
+              via: "api",
+              videoId: info.result.videoId,
+              jam: info.jamDiubah ? info.jamKhusus : p.jam,
+            }
+          : p,
+      ),
+    }));
+    setMsg({ kind: "ok", text: "Video diunggah dan dijadwalkan di YouTube." });
   }
 
   const chipClass = (key: PlatformKey) => {
@@ -304,6 +355,22 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           </div>
         )}
 
+        {ytTab && yt && (
+          <>
+            <button type="button" className="big send" disabled={Boolean(busy) || Boolean(sendBlocker) || ytConn?.state !== "tersambung"} onClick={() => setKirimOpen(true)}>
+              <b className="cond">Kirim dan jadwalkan</b>
+              <small>
+                {sendBlocker ??
+                  (ytConn?.state === "tersambung"
+                    ? `Kirim ke ${ytConn.channel ?? "YouTube"} · tayang ${shortDate(video.tanggalRilis as string)} ${showTime(active.time)}`
+                    : ytConn === null
+                      ? "memeriksa sambungan akun…"
+                      : `${statusText(ytConn)}; sambungkan di Pengaturan`)}
+              </small>
+            </button>
+          </>
+        )}
+
         <button type="button" className="big" disabled={Boolean(busy)} onClick={() => void unduh()}>
           <b className="cond">{local ? "Unduh ulang video" : "Unduh video"}</b>
           <small>{busy ?? (local ? "sudah ada di komputer; dicek SHA256, diunduh hanya kalau perlu" : "unduh dari R2 dan cek SHA256")}</small>
@@ -363,7 +430,27 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           <b className="cond">{done ? "Batalkan tanda terjadwal" : "Tandai terjadwal"}</b>
         </button>
 
+        {done && active.state.via === "api" && (
+          <p className="soon">
+            Dijadwalkan lewat API (ID {active.state.videoId}). Membatalkan tanda hanya menghapus catatan di Waybill; video tetap
+            terjadwal di YouTube sampai Anda mengubah atau menghapusnya di YouTube Studio.
+          </p>
+        )}
+
         {msg && <div className={`lk-msg ${msg.kind}`}>{msg.text}</div>}
+
+        {kirimOpen && yt && (
+          <KirimYoutubeDialog
+            video={video}
+            account={account}
+            r2={r2}
+            caption={yt}
+            initialJam={active.time ?? ""}
+            defaultJam={defaultTime}
+            onClose={() => setKirimOpen(false)}
+            onSent={setelahKirim}
+          />
+        )}
 
         <p className="soon">
           Label lain video ini: {slots.filter((s) => s.key !== active.key).map((s) => `${s.key} (${s.state.state === "terjadwal" ? "sudah" : "belum"})`).join(", ") || "tidak ada"}.

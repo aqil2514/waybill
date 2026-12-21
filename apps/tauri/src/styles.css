@@ -1479,3 +1479,160 @@ button {
   background: transparent;
   color: var(--ink);
 }
+
+/* ---------- Dialog Kirim ke YouTube (F18) ---------- */
+.modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(20, 18, 17, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  width: min(680px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+.modal > header {
+  background: var(--ink);
+  color: var(--yellow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+}
+.modal > header h2 {
+  font-size: 26px;
+  text-transform: uppercase;
+}
+.modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.modal .flabel {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.modal input:not([type="checkbox"]),
+.modal textarea,
+.modal select {
+  border: 2px solid var(--ink);
+  background: #fff;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  width: 100%;
+}
+.modal textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.modal .row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.modal .check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.modal .check input {
+  margin-top: 2px;
+}
+.modal .btnrow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.modal .ok {
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.modal .bad {
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.modal .lk-msg {
+  font-family: var(--mono);
+  font-size: 12px;
+  border: 2px solid var(--ink);
+  padding: 8px 10px;
+}
+.send-go {
+  border: 3px solid var(--ink);
+  background: var(--yellow);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.send-go b {
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.send-go small {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.send-go:disabled {
+  background: var(--line);
+  color: var(--muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.modal .progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.modal .progress-box > b {
+  font-size: 22px;
+}
+.modal .bar {
+  height: 18px;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+.modal .bar-fill {
+  height: 100%;
+  background: var(--yellow);
+  transition: width 0.3s;
+}
+.kal .lk .big.send {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.kal .lk .big.send small {
+  color: #fff;
+}
+.kal .lk .big.send:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
