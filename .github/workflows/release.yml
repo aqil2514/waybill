@@ -45,6 +45,26 @@ jobs:
         run: npm ci
         working-directory: apps/tauri
 
+      - name: Susun catatan rilis dari docs/release
+        id: notes
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./apps/tauri/src-tauri/tauri.conf.json').version")
+          FILE="docs/release/v${VERSION}.md"
+          {
+            echo "body<<CATATAN_RILIS_EOF"
+            echo "## Waybill ${VERSION}"
+            echo
+            if [ -f "$FILE" ]; then
+              # Bagian untuk pengguna saja: berhenti di garis "---" (setelahnya catatan untuk pengelola),
+              # tanpa judul berkas dan baris status.
+              awk '/^---$/{exit} !/^# / && !/^\*\*Status:/' "$FILE"
+              echo
+            fi
+            cat docs/release/pemasangan.md
+            echo "CATATAN_RILIS_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Bangun dan buat draf rilis
         uses: tauri-apps/tauri-action@v0
         env:
@@ -57,40 +77,4 @@ jobs:
           releaseName: Waybill __VERSION__
           releaseDraft: true
           prerelease: false
-          releaseBody: |
-            ## Waybill __VERSION__
-
-            Waybill membantu Anda menyiapkan unggahan video ke **YouTube Shorts, Instagram Reels, TikTok, dan Facebook** untuk beberapa akun sekaligus. Aplikasi ini menunjukkan jadwal video minggu ini, mengunduh videonya, menyalin captionnya, dan membukakan halaman unggah di akun yang benar. Anda tinggal menempel dan menekan tombol jadwalkan di platform.
-
-            ### Cara memasang (Windows 10 atau 11)
-
-            1. Gulir ke bagian **Assets** di bawah, lalu unduh file yang namanya berakhiran **`-setup.exe`**.
-            2. Klik dua kali file itu untuk memasang.
-            3. Kalau muncul layar biru **"Windows melindungi PC Anda"**, klik **"Informasi lebih lanjut"**, lalu **"Tetap jalankan"**. Layar ini muncul karena aplikasi belum memiliki tanda tangan digital berbayar. Ini bukan tanda ada masalah.
-            4. Setelah selesai, buka **Waybill** dari menu Start.
-
-            ### Sebelum dipakai pertama kali
-
-            Buka halaman **Pengaturan**, lalu isi:
-
-            - **Penyimpanan video:** alamat, nama bucket, dan kunci akses penyimpanan video Anda, lalu tekan **Tes koneksi**.
-            - **Akun:** nama akun, platform yang dipakai, dan jam tayang yang biasa Anda pakai.
-            - **Browser:** pilih browser dan profil untuk tiap akun, supaya halaman unggah terbuka di akun yang sudah login.
-
-            Semua isian ini **hanya tersimpan di komputer Anda**. Tidak ada yang dikirim ke pihak lain, dan kunci tidak ikut tersimpan di GitHub.
-
-            ### Yang bisa dilakukan
-
-            - Melihat video per akun dan per tanggal dalam kalender mingguan.
-            - Memilih tanggal dan jam tayang untuk video yang belum dijadwalkan.
-            - Mengunduh video dan memastikan berkasnya utuh dan tidak rusak.
-            - Menyalin judul, deskripsi, atau caption, lalu membuka halaman unggah platform di akun yang tepat.
-            - Menandai video yang sudah dijadwalkan, dan menyimpan alamat videonya setelah tayang.
-            - Melihat riwayat penjadwalan dan video yang terlewat belum dijadwalkan.
-
-            ### Perlu diketahui
-
-            - Waybill **tidak mengunggah video sendiri**. Anda tetap menempel caption dan menekan tombol jadwalkan di tiap platform.
-            - Video diunduh ke folder **Unduhan\Waybill**. Lokasinya bisa diubah di Pengaturan, dan berkas bisa dihapus lewat tombol di aplikasi kalau ruang penyimpanan mulai penuh.
-            - Waybill memeriksa versi baru sendiri setiap dibuka. Kalau ada, muncul pita kuning di bagian atas dengan tombol **Perbarui sekarang**. Pengaturan Anda tetap tersimpan. Anda juga bisa memeriksanya sendiri di **Pengaturan > Pembaruan**.
-            - Ada masalah atau saran? Tulis di tab **Issues** pada halaman GitHub ini.
+          releaseBody: ${{ steps.notes.outputs.body }}
