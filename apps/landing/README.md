@@ -9,4 +9,4 @@ Halaman statis (HTML + CSS, tanpa build) dengan gaya **Label Kirim**, sama seper
 
 Tombol unduh menunjuk ke `github.com/aqil2514/waybill/releases/latest`. Sebelum ada rilis yang dipublikasikan, tautan itu belum berisi pemasang.
 
-Melihat di komputer sendiri: buka `landing/index.html` di browser, atau jalankan `npx serve landing`.
+Melihat di komputer sendiri: buka `apps/landing/index.html` di browser, atau jalankan `npx serve apps/landing`.
