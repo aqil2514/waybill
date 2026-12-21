@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waybill: aplikasi pengunggah konten untuk Windows</title>
+<meta name="description" content="Waybill membaca folder video per akun di Cloudflare R2, lalu menyusunnya jadi antrean unggah per akun, per tanggal, dan per platform.">
+<meta property="og:title" content="Waybill: video sudah jadi, tinggal dikirim">
+<meta property="og:description" content="Antrean unggah per akun, per tanggal, dan per platform dari folder video di Cloudflare R2. Aplikasi desktop untuk Windows.">
+<meta property="og:image" content="img/kalender.png">
+<link rel="icon" href="img/ikon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+ <a class="brand" href="#"><img src="img/ikon.svg" alt=""><span class="cond">Waybill</span></a>
+ <div class="links">
+  <a href="#cara-kerja">Cara kerja</a><a href="#fitur">Fitur</a><a href="#batasan">Batasan</a>
+  <a class="unduh" href="https://github.com/aqil2514/waybill/releases/latest">Unduh</a>
+ </div>
+</nav>
+<div class="tape"></div>
+
+<header class="hero">
+ <div class="l">
+  <span class="tag">Aplikasi desktop · Windows</span>
+  <h1 class="cond">Video sudah jadi. <em>Tinggal dikirim.</em></h1>
+  <p class="lead">Waybill membaca folder video per akun di Cloudflare R2, lalu menyusunnya jadi antrean unggah per akun, per tanggal, dan per platform.</p>
+  <a class="btn y" href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a><a class="btn" href="https://github.com/aqil2514/waybill">Lihat di GitHub</a>
+  <div class="plat"><b>YT</b><b>IG</b><b>TT</b><b>FB</b> <span class="platnama">YouTube Shorts · Instagram Reels · TikTok · Facebook</span></div>
+ </div>
+ <div class="label hs only-laptop" aria-label="Contoh Label Kirim">
+  <div class="in">
+   <div class="top"><span class="cond">Label Kirim</span><span class="mono">teman-pulang · v1</span></div>
+   <div class="ttl"><div class="mono">teman-pulang/2026-12-27-tahun-ini-berat/</div><div class="cond">Tahun ini nggak sesuai rencana?</div></div>
+   <div class="row"><span class="k">TUJUAN</span><span>TikTok</span></div>
+   <div class="row"><span class="k">PENGIRIM</span><span>Teman Pulang</span></div>
+   <div class="row"><span class="k">TANGGAL</span><span>27 Des 2026 · 19.00</span></div>
+   <div class="row"><span class="k">ISI PAKET</span><span class="isi">✓ tahun-ini-berat-v1.mp4<br>✓ thumbnail<br>✓ caption/tiktok.txt</span></div>
+   <div class="bar"><div class="code" aria-hidden="true"><span style="width:10px"></span><span style="width:4px"></span><span style="width:14px"></span><span style="width:4px"></span><span style="width:8px"></span><span style="width:16px"></span><span style="width:4px"></span><span style="width:10px"></span><span style="width:6px"></span><span style="width:12px"></span><span style="width:4px"></span><span style="width:8px"></span></div><div class="stamp">SHA256 COCOK</div></div>
+  </div>
+ </div>
+</header>
+
+<section class="labelshot only-hp">
+ <div class="hs"><div class="in"><img src="img/label-kirim.png" alt="Panel Label Kirim di Waybill" loading="lazy"></div></div>
+ <div class="cap">PANEL LABEL KIRIM · TANGKAPAN LAYAR ASLI</div>
+</section>
+
+<section class="shot only-laptop">
+ <div class="frame"><img src="img/kalender.png" alt="Halaman Kalender Waybill: minggu 52 dengan empat akun"></div>
+ <div class="cap"><span>KALENDER · MINGGU 52 · 4 AKUN · 34 VIDEO DARI R2</span><span>Tangkapan layar asli, bukan mockup</span></div>
+</section>
+
+<section class="story" id="kenapa">
+ <div class="l">
+  <div class="eyebrow">Kenapa Waybill dibuat</div>
+  <h2>Mesin membuat. Manusia meneruskan.</h2>
+  <p>Di balik empat akun ini, asisten AI yang membuat videonya lalu mengunggahnya ke Cloudflare R2. Bagian itu sudah berjalan sendiri.</p>
+  <p>Yang tersisa adalah langkah terakhir: meneruskan tiap video ke YouTube, Instagram, TikTok, dan Facebook, di akun yang benar dan pada hari yang benar. Langkah itu tetap dikerjakan manusia.</p>
+  <p>Waybill dibuat untuk manusia di langkah itu. Ia membaca apa yang sudah ditaruh di R2, menyusunnya jadi antrean, dan menyiapkan paketnya, supaya yang meneruskan tidak perlu menebak video mana, ke akun mana, dan kapan.</p>
+ </div>
+ <div class="chain">
+  <div class="link"><div class="who">Asisten AI</div><div class="what"><b>PENGIRIM</b>Membuat video, mengunggahnya ke folder akun di R2</div></div>
+  <div class="arrow">↓ &nbsp;tersimpan di bucket</div>
+  <div class="link"><div class="who">Waybill</div><div class="what"><b>SURAT JALAN</b>Menyusun antrean per akun, tanggal, dan platform, lalu menyiapkan paket</div></div>
+  <div class="arrow">↓ &nbsp;paket siap</div>
+  <div class="link me"><div class="who">Kamu</div><div class="what"><b>KURIR</b>Meneruskan ke tiap platform, lalu menandai terjadwal</div></div>
+ </div>
+</section>
+
+<section class="sec dark" id="cara-kerja">
+ <div class="eyebrow">Cara kerja</div>
+ <h2>Dari bucket ke halaman unggah, empat langkah.</h2>
+ <div class="steps">
+  <div class="step"><div class="n">01</div><div><h3>Taruh di R2</h3><p>Simpan video di satu bucket, satu folder per akun. Waybill memindainya untuk mengisi kalender.</p></div></div>
+  <div class="step"><div class="n">02</div><div><h3>Pilih tanggal</h3><p>Beri tanggal pada video dari baki belum bertanggal. Tanggal ditulis ke manifest.json.</p><p class="mono">ada peringatan slot kembar</p></div></div>
+  <div class="step"><div class="n">03</div><div><h3>Siapkan paket</h3><p>Unduh video dengan cek SHA256, salin judul dan caption, lalu buka halaman unggah di profil browser akun itu.</p></div></div>
+  <div class="step"><div class="n">04</div><div><h3>Unggah, tandai</h3><p>Kamu yang menekan tombol unggah di platform. Setelah itu tandai terjadwal, dan tempel URL setelah tayang.</p></div></div>
+ </div>
+</section>
+
+<section class="sec" id="fitur">
+ <div class="eyebrow">Fitur</div>
+ <h2>Tiga layar, satu minggu kerja.</h2>
+ <div class="feat">
+  <div class="txt"><span class="tag">01 · Kalender</span><h3>Semua akun dalam satu minggu</h3>
+   <ul><li>Baris per akun, kolom per hari</li><li>Label Kirim di samping: tujuan, jam, isi paket</li><li>Jam bisa diubah per video dan per platform</li></ul></div>
+  <div class="pic hs"><div class="in"><img class="only-laptop" src="img/kalender-minggu.png" alt="Kalender mingguan per akun" loading="lazy"><img class="only-hp" src="img/kalender.png" alt="Halaman Kalender Waybill" loading="lazy"></div></div>
+ </div>
+ <div class="feat rev">
+  <div class="pic hs only-laptop"><div class="in"><img src="img/riwayat.png" alt="Halaman Riwayat penjadwalan" loading="lazy"></div></div>
+  <div class="txt"><span class="tag">02 · Riwayat</span><h3>Tahu mana yang sudah tayang</h3>
+   <ul><li>Status akan tayang, sudah tayang, lewat tanggal</li><li>Buka video langsung dari URL-nya</li><li>Pemakaian penyimpanan R2</li></ul></div>
+  <div class="pic hs only-hp"><div class="in"><img src="img/riwayat-ringkas.png" alt="Ringkasan Riwayat dan penyimpanan R2" loading="lazy"></div></div>
+ </div>
+ <div class="feat">
+  <div class="txt"><span class="tag">03 · Pengaturan</span><h3>Tiap akun punya jalurnya</h3>
+   <ul><li>Koneksi R2 dengan tes koneksi</li><li>Platform aktif dan jam rilis bawaan per akun</li><li>Browser dan profil Chrome atau Edge per akun</li></ul></div>
+  <div class="pic hs"><div class="in"><img src="img/akun.png" alt="Pengaturan akun di Waybill" loading="lazy"></div></div>
+ </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+ <div class="eyebrow">Satu bucket, banyak akun</div>
+ <h2 style="margin-bottom:36px">Warna akun ikut ke mana-mana.</h2>
+ <div class="acc">
+  <div style="background:var(--green)"><span class="cond">Religi</span><span class="mono">religi/ · YT IG TT FB</span></div>
+  <div style="background:var(--navy)"><span class="cond">Retailku</span><span class="mono">retailku/ · YT IG TT FB</span></div>
+  <div style="background:var(--rust)"><span class="cond">Teman Pulang</span><span class="mono">teman-pulang/ · YT TT</span></div>
+  <div style="background:var(--teal)"><span class="cond">Iseng Nanya</span><span class="mono">iseng-nanya/ · YT FB</span></div>
+ </div>
+</section>
+
+<section class="sec" id="batasan" style="padding-top:20px">
+ <div class="eyebrow">Biar jelas dari awal</div>
+ <h2 style="margin-bottom:40px">Yang tidak dilakukan Waybill.</h2>
+ <div class="no">
+  <div><h3>Tidak mengunggah otomatis</h3><p>Unggah tetap kamu lakukan sendiri di tiap platform. Waybill hanya menyiapkan paketnya.</p></div>
+  <div><h3>Tidak menyimpan kuncimu di server</h3><p>Kunci R2 disimpan hanya di perangkatmu. Pakai token yang dibatasi ke satu bucket.</p></div>
+  <div><h3>Belum ada Android</h3><p>Saat ini Waybill hanya untuk Windows. Versi Android ditunda dulu.</p></div>
+ </div>
+</section>
+
+<section class="cta" id="unduh">
+ <h2 class="cond">Siap kirim<br>minggu ini?</h2>
+ <div class="r"><a class="btn k" href="https://github.com/aqil2514/waybill/releases/latest">Unduh untuk Windows</a>
+ <p>Pemasang ada di halaman GitHub Releases. Pemasangnya belum ditandatangani sertifikat, jadi Windows bisa menampilkan "Windows melindungi PC Anda".</p></div>
+</section>
+<footer><b>WAYBILL</b><span>Aplikasi pengunggah konten untuk Windows</span><a class="r" href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a></footer>
+</body>
+</html>
