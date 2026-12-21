@@ -24,7 +24,7 @@ Versi 1 adalah aplikasi Tauri (Windows dulu; Android menyusul) yang mengubah fol
 | --- | --- |
 | Membaca folder video semua akun yang terdaftar di bucket R2 dan menyusun antrean per video dari manifest.json | Render video, thumbnail, atau suara (tetap di cloud dan manual) |
 | Akun dan platform bisa ditambah atau diubah di pengaturan, tidak terkunci pada 4 akun sekarang | Memanggil Claude atau API berbayar apa pun |
-| Kalender mingguan per akun dan platform, dengan status tiap slot, plus daftar video yang belum diberi tanggal | Unggah otomatis lewat API platform (YouTube, TikTok, Graph API) |
+| Kalender mingguan per akun dan platform, dengan status tiap slot, plus daftar video yang belum diberi tanggal | Unggah otomatis lewat API platform (YouTube, TikTok, Graph API); direncanakan di Fase 4 |
 | Paket unggah (desktop): unduh dan verifikasi video, salin caption dan path folder, buka folder file dan halaman unggah platform (tombol terpisah) | Share lewat menu share sistem (dibatalkan 21 Des) |
 | Profil browser per akun: halaman unggah dibuka di profil Chrome atau Edge yang sudah login ke akun itu (tanpa otomatisasi klik) | Bot yang mengklik atau mengisi form di situs platform |
 | Tandai Terjadwal per platform; status disimpan di manifest.json (video tidak dipindah) | Video panjang 16:9 (youtube.txt, 3 judul uji; menyusul setelah v1) |
@@ -122,7 +122,7 @@ Dibuat Claude saat unggah; aplikasi menulis tanggal, jam, dan status.
 
 - `tanggal_rilis` berisi tanggal dari nama folder, atau `null` untuk video belum bertanggal; aplikasi mengisinya saat Aqil memilih tanggal. `jam_rilis` `null` berarti pakai jam bawaan akun dan platform; bila diisi aplikasi, bentuknya peta per platform, misalnya `{"tiktok": "19:00", "youtube-shorts": "12:30"}`, dan platform yang tidak disebut memakai jam bawaan. Satu akun boleh punya beberapa video di tanggal yang sama; `id` (tanggal dan slug, atau slug) tetap unik.
 - `status.<platform>` `null` = belum dijadwalkan; berisi waktu = sudah ditandai terjadwal.
-- `status.<platform>.url` (opsional): URL video di platform, ditempel manual setelah tayang di panel Label Kirim. Dipakai Riwayat nanti untuk membuka video dengan satu klik, jadi riwayat tetap berguna walau MP4 di R2 dibersihkan. Aplikasi tidak bisa mengambil URL otomatis. Data analisis yang terus bertambah (views, like) kelak ditulis ke berkas JSON terpisah milik aplikasi, bukan ke manifest.
+- `status.<platform>.url` (opsional): URL video di platform, ditempel manual setelah tayang di panel Label Kirim. Dipakai Riwayat nanti untuk membuka video dengan satu klik, jadi riwayat tetap berguna walau MP4 di R2 dibersihkan. Di jalur browser aplikasi tidak bisa mengambil URL otomatis; jalur API di Fase 4 mengisinya sendiri. Data analisis yang terus bertambah (views, like) kelak ditulis ke berkas JSON terpisah milik aplikasi, bukan ke manifest.
 - Aplikasi harus mempertahankan field yang tidak dikenal saat menulis ulang.
 - Judul: dari `judul` di manifest; cadangan dari baris judul di caption/youtube-shorts.txt.
 
@@ -159,11 +159,85 @@ Prioritas v1 adalah memangkas waktu kirim, jadi hal berikut dikerjakan setelah a
 - Angka performa (views, like, retensi) ditulis ke berkas JSON terpisah milik aplikasi di R2 (misalnya `_aplikasi/analitik/<bulan>.json`), memakai URL di manifest sebagai kunci. Sumber datanya diputuskan nanti: isi manual, ekspor dari platform, atau API.
 - Tiap catatan analisis menyalin judul dan URL video supaya tetap utuh walau folder video dihapus dari R2.
 
+**Fase 4: unggah langsung lewat API platform** (lihat bagian Fase 4 di bawah)
+- YouTube dan Facebook dijadwalkan langsung lewat API; Instagram dan TikTok diterbitkan Waybill di jam rilis; token di Windows Credential Manager.
+
 **Nanti, kalau diperlukan**
 - F13: ekspor jadwal minggu ini.
 - Pilih tanggal massal ("atur otomatis") untuk video yang belum bertanggal.
 - Android, hanya kalau desktop terbukti tidak cukup (build lewat GitHub Actions).
 - Video panjang 16:9 (youtube.txt).
+
+## Fase 4: unggah langsung lewat API platform
+
+Ditambahkan 21 Des 2026 atas permintaan Aqil. Fakta API di bagian ini dicek dari dokumentasi resmi tiap platform pada 21 Des 2026 (sumber di akhir bagian). Aturan platform bisa berubah, jadi dicek ulang sebelum tiap tahap dibangun. Urutan Fase 4 terhadap Fase 2 dan 3 ditentukan Aqil.
+
+**Tujuan:** Waybill mengirim video, caption, dan jadwal langsung ke platform dari laptop, sehingga langkah 4 sampai 6 di Alur pengguna (unduh, salin caption, buka situs, seret video, atur jam, Tandai Terjadwal) menjadi satu tombol per platform.
+
+**Cakupan:** lokal dan pribadi saja. Waybill berjalan di laptop Windows Aqil dan hanya mengunggah ke 4 akun milik Aqil sendiri. Tidak ada server atau backend, dan tidak melayani pengguna lain. Aplikasi developer Google dan Meta yang dipakai adalah milik Aqil dan tetap dalam mode uji atau pengembangan. Semua API di bawah gratis untuk pemakaian ini, jadi biaya tetap Rp0.
+
+**Perubahan keputusan:** v1 memutuskan "unggah dilakukan di situs platform lewat browser, tanpa bot pengklik". Fase ini mengubah bagian pertama keputusan itu. Unggah lewat API resmi bukan bot pengklik (tidak mengisi form atau mengklik situs platform), jadi larangan bot pengklik tetap berlaku. Jalur browser (F7, F9) tetap ada sebagai cadangan untuk platform yang belum tersambung atau saat API gagal. Waybill tetap tidak menyimpan kata sandi platform; yang disimpan hanya token akses dari login resmi.
+
+### Ringkasan per platform
+
+| Platform | Cara unggah | Jadwal | Batas dan syarat (dicek 21 Des) | Urutan |
+| --- | --- | --- | --- | --- |
+| YouTube Shorts | Data API v3 `videos.insert` dengan `status.privacyStatus` = `private` dan `status.publishAt` | Dijadwalkan YouTube dalam satu panggilan; laptop boleh mati setelah unggah selesai | Dokumentasi sekarang menyebut video dari proyek API yang belum diverifikasi tidak lagi dibatasi privat. Unggahan punya kuota tersendiri, 100 panggilan per hari. Scope `youtube.upload` | 1 |
+| Facebook Page Reels | Graph API `/{page-id}/video_reels` (mulai, kirim file, selesai) dengan `video_state` = `SCHEDULED` dan `scheduled_publish_time` | Dijadwalkan Facebook; laptop boleh mati setelah unggah selesai | Izin `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`. Aplikasi Meta dalam mode pengembangan dengan Aqil sebagai admin, tanpa App Review untuk pemakaian sendiri | 2 |
+| Instagram Reels | Content Publishing API: buat container `media_type` = `REELS` dengan `video_url`, lalu `media_publish` | Tidak ada parameter jadwal. Meta menyebut aplikasi yang menawarkan jadwal harus mengatur waktunya sendiri, jadi Waybill menerbitkan di jam rilis | Akun profesional yang terhubung ke Halaman Facebook. Video diambil Meta dari URL publik saat dikirim (presigned URL R2 berumur pendek). Batas 100 posting lewat API per 24 jam | 3 |
+| TikTok | Content Posting API, Direct Post | Tidak ada parameter jadwal, jadi Waybill menerbitkan di jam rilis | Sebelum lolos audit TikTok, semua unggahan hanya privat dan hanya ke akun privat. Audit tetap perlu walau untuk pemakaian sendiri | 4 (terakhir) |
+
+### Kebutuhan fungsional Fase 4
+
+| Kode | Kebutuhan | Prioritas |
+| --- | --- | --- |
+| F16 | Sambungkan akun platform: di Pengaturan, per akun Waybill dan per platform, tombol **Sambungkan** membuka login OAuth resmi di browser bawaan (alur aplikasi desktop: redirect ke 127.0.0.1 dan PKCE), lalu Aqil memilih channel YouTube (termasuk Brand Account), Halaman Facebook, atau akun Instagram yang dipakai akun itu. Tombol **Putuskan** menghapus token. Status tiap sambungan tampil (tersambung, perlu login ulang) | Wajib |
+| F17 | Kredensial aplikasi developer (client ID dan secret Google, App ID dan secret Meta, client key TikTok) diisi di Pengaturan, tidak pernah ditulis ke repo | Wajib |
+| F18 | Unggah terjadwal (YouTube, lalu Facebook): tombol **Kirim dan jadwalkan** di panel Label Kirim mengambil MP4 dari R2 (diverifikasi ukuran dan SHA256 seperti F10), judul dan deskripsi atau caption dari `caption/`, serta tanggal dan jam rilis dari manifest, lalu mengunggah. Tombol menampilkan tujuan dengan jelas, misalnya "Kirim ke <nama channel>". Setelah platform menerima, status ditulis ke manifest (F20) | Wajib |
+| F19 | Terbit di jam rilis (Instagram, TikTok): video masuk antrean terbit lokal. Saat jam rilis tiba dan Waybill berjalan, Waybill membuat presigned URL R2 berumur pendek (misalnya 1 jam) untuk Instagram, atau mengirim file untuk TikTok, lalu menerbitkan. Kalau laptop mati atau Waybill tertutup di jam itu, slot ditandai **Terlambat** dan Aqil memilih: terbit sekarang, ganti jam, atau lewat browser. Untuk Instagram, cadangan lain tetap menjadwalkan manual di Meta Business Suite | Sebaiknya (Instagram); Nanti (TikTok) |
+| F20 | Status di manifest tetap memakai `status.<platform>` seperti F9, ditambah `via` (`api` atau `manual`), `id` postingan di platform, dan `url` bila sudah diketahui (YouTube dan Facebook langsung setelah unggah; Instagram dan TikTok setelah terbit). Dengan begitu Riwayat (F12) tetap jalan tanpa perubahan dan URL tidak perlu ditempel manual untuk jalur API. Tandai Terjadwal manual tetap ada untuk jalur browser. Field lain di manifest dipertahankan | Wajib |
+| F21 | Penyimpanan rahasia: refresh token, token Halaman, dan kredensial aplikasi developer disimpan di Windows Credential Manager lewat crate `keyring` di sisi Rust, dan tidak pernah dikirim ke frontend (webview hanya menerima status sambungan). Kunci rahasia R2 ikut dipindah dari localStorage webview ke Credential Manager, dengan tombol **Tampilkan** di Pengaturan supaya bisa disalin untuk cadangan | Wajib |
+| F22 | Pindah laptop: token platform tidak dicadangkan; di laptop baru cukup login ulang. Opsional: ekspor pengaturan (akun, jam bawaan, alamat, kunci R2) ke berkas yang dienkripsi kata sandi | Nanti |
+| F23 | Log kirim lokal: tiap panggilan API dicatat (waktu, akun, platform, hasil, pesan galat) tanpa token atau URL bertanda tangan, untuk menelusuri unggahan yang gagal | Sebaiknya |
+
+### Urutan pengerjaan
+
+1. Penyimpanan rahasia (F21) serta Sambungkan akun dan kredensial (F16, F17), dimulai dari YouTube.
+2. YouTube Shorts terjadwal (F18, F20, F23). Uji pertama: satu video ke satu channel.
+3. Facebook Page Reels terjadwal.
+4. Instagram Reels terbit di jam rilis (F19) dengan presigned URL R2.
+5. TikTok, hanya kalau audit dinilai sepadan. Sebelum itu TikTok tetap lewat browser.
+
+### Persiapan sekali di sisi Aqil
+
+- **Google Cloud Console:** buat proyek, aktifkan YouTube Data API v3, atur layar persetujuan OAuth tipe External dalam status Testing dengan akun Google Aqil sebagai pengguna uji, lalu buat klien OAuth tipe Desktop app dengan scope `youtube.upload`. Dalam status Testing, refresh token umumnya kedaluwarsa setelah sekitar 7 hari (login ulang mingguan). Pindah ke Production dengan scope sensitif mungkin perlu verifikasi Google.
+- **Meta for Developers:** buat aplikasi dalam mode pengembangan dengan Aqil sebagai admin, lalu tambahkan izin Facebook di atas (izin publikasi Instagram ditambahkan saat tahap Instagram). FB dan IG Aqil dikelola lewat Meta Business Suite.
+- **Instagram:** pastikan tiap akun IG adalah akun profesional yang terhubung ke Halaman Facebook akun itu.
+- **TikTok for Developers:** baru disiapkan saat tahap TikTok.
+
+### Risiko Fase 4
+
+| Risiko | Dampak | Penanganan |
+| --- | --- | --- |
+| Token platform bocor | Orang lain bisa mengunggah atas nama akun Aqil | Token hanya di Credential Manager, tidak ke frontend, tidak di log, scope sekecil mungkin (`youtube.upload`, bukan akses YouTube penuh); tombol Putuskan; akses bisa dicabut dari pengaturan keamanan akun Google atau Meta bila curiga |
+| Refresh token Google kedaluwarsa (status Testing) | Unggah YouTube gagal | Waybill memeriksa sambungan sebelum kirim dan menampilkan "perlu login ulang"; opsi verifikasi Google ada di pertanyaan terbuka |
+| Kuota atau batas harian (YouTube 100 unggahan per hari, Instagram 100 posting per 24 jam) | Kirim gagal di hari padat | Kebutuhan 4 akun jauh di bawah batas; pesan galat kuota ditampilkan jelas dan jalur browser tetap tersedia |
+| Laptop mati atau Waybill tertutup di jam rilis Instagram atau TikTok | Video tidak terbit tepat waktu | Status Terlambat dengan pilihan terbit sekarang, ganti jam, atau browser; YouTube dan Facebook tidak terpengaruh karena dijadwalkan platform |
+| Presigned URL tersebar | File itu bisa diunduh orang lain selama URL berlaku | Umur pendek, satu file, dibuat hanya saat terbit, tidak dicatat di log |
+| Unggah ganda setelah koneksi putus atau dicoba ulang | Video tayang dua kali | Baca ulang manifest sebelum kirim; jangan kirim kalau `status.<platform>` sudah berisi `id`; minta konfirmasi sebelum kirim ulang |
+| Akun tertukar (channel atau Halaman salah) | Video tayang di akun lain | Pemetaan akun ke channel atau Halaman ditetapkan di Pengaturan dan nama tujuan tampil di tombol kirim |
+| API atau aturan platform berubah | Fitur kirim berhenti bekerja | Jalur browser tetap ada; dokumentasi dicek ulang sebelum tiap tahap |
+
+### Pertanyaan terbuka Fase 4
+
+- [ ] YouTube: tetap di status Testing dengan login ulang sekitar seminggu sekali, atau ajukan ke Production (mungkin perlu verifikasi Google)?
+- [ ] TikTok: apakah audit sepadan untuk pemakaian pribadi, atau TikTok tetap lewat browser?
+- [ ] Instagram dan TikTok: apakah laptop boleh diharuskan menyala dengan Waybill terbuka di jam rilis (misalnya Waybill tetap berjalan di tray), atau Instagram tetap dijadwalkan manual di Meta Business Suite?
+- [ ] Facebook: masa berlaku token Halaman dalam mode pengembangan dipastikan saat tahap Facebook dibangun.
+- [ ] YouTube: perlu dicek saat membangun apakah thumbnail Shorts dan penanda konten buatan AI bisa atau perlu diisi lewat API.
+- [ ] Repo publik: kode OAuth aman dipublikasikan, tetapi client secret, token, serta ID channel atau Halaman pribadi tidak boleh masuk repo.
+
+Sumber (dicek 21 Des 2026): [YouTube videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert), [YouTube videos (publishAt)](https://developers.google.com/youtube/v3/docs/videos), [Facebook Page video_reels](https://developers.facebook.com/docs/graph-api/reference/page/video_reels), [Instagram Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/), [TikTok Direct Post](https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post).
 
 ## Risiko
 
@@ -174,7 +248,7 @@ Prioritas v1 adalah memangkas waktu kirim, jadi hal berikut dikerjakan setelah a
 | Kuota gratis 10 GB penuh | Unggahan dari Claude gagal atau mulai berbiaya | Hanya file yang diperlukan diunggah; F14 menghapus MP4 yang sudah terjadwal; pasang peringatan pemakaian |
 | Jam rilis bawaan salah | Video terjadwal di jam yang keliru | Konfirmasi Aqil sebelum Kalender dibangun; jam bisa diubah per video |
 | Versi MP4 salah terpilih (ada v1, v2, v3 dan `-render-ulang`) | Video lama terunggah | Claude yang memilih versi tertinggi dan menuliskannya di manifest; aplikasi hanya memakai file yang disebut manifest |
-| Unggah dilakukan di situs platform lewat browser, jadi login 4 akun tetap diperlukan | Waktu hemat dari aplikasi hanya sebagian | Tiap akun dipetakan ke satu profil Chrome atau Edge yang sudah login ke akun itu, dan halaman unggah langsung dibuka di profil tersebut. Perlu dibuat dulu satu profil browser per akun dan login sekali |
+| Unggah dilakukan di situs platform lewat browser, jadi login 4 akun tetap diperlukan | Waktu hemat dari aplikasi hanya sebagian | Tiap akun dipetakan ke satu profil Chrome atau Edge yang sudah login ke akun itu, dan halaman unggah langsung dibuka di profil tersebut. Perlu dibuat dulu satu profil browser per akun dan login sekali. Fase 4 mengurangi ini untuk platform yang tersambung lewat API |
 | Halaman unggah platform berubah alamat atau tampilan | Tombol "Buka halaman unggah" salah arah | Alamat tiap platform disimpan di pengaturan dan bisa diubah |
 | Thumbnail Shorts bukan fitur unggah standar di semua platform | Thumbnail tidak terpakai | Sediakan tombol buka thumbnail; Aqil memakainya sebagai cover |
 | Tidak ada tampilan folder bawaan di R2 | Aqil tidak bisa melihat atau menaruh file manual dengan mudah | Aplikasi menampilkan daftar objek; untuk darurat pakai dashboard Cloudflare |
@@ -188,7 +262,7 @@ Prioritas v1 adalah memangkas waktu kirim, jadi hal berikut dikerjakan setelah a
 
 ## Pertanyaan terbuka
 
-Keputusan Aqil 21 Des: penyimpanan = Cloudflare R2 (menggantikan Google Drive); jalur tetap `<akun>/<nama-folder-project>/` dengan manifest.json; tanggal video belum bertanggal ditentukan di aplikasi; jam rilis = jam bawaan per akun; akun dan platform tidak dikunci; teknologi = Tauri, desktop Windows saja dulu (Android hanya kalau nanti diperlukan); fitur share dibatalkan, unggah dilakukan di situs platform lewat browser; tanpa bot pengklik; video panjang menyusul; kode di repo GitHub publik.
+Keputusan Aqil 21 Des: penyimpanan = Cloudflare R2 (menggantikan Google Drive); jalur tetap `<akun>/<nama-folder-project>/` dengan manifest.json; tanggal video belum bertanggal ditentukan di aplikasi; jam rilis = jam bawaan per akun; akun dan platform tidak dikunci; teknologi = Tauri, desktop Windows saja dulu (Android hanya kalau nanti diperlukan); fitur share dibatalkan, unggah dilakukan di situs platform lewat browser (diubah sebagian oleh Fase 4: unggah lewat API resmi, jalur browser tetap jadi cadangan); tanpa bot pengklik; video panjang menyusul; kode di repo GitHub publik.
 
 - [x] Share sistem dan Android dibatalkan dari v1; desktop dulu (Aqil 21 Des). Konfirmasi lama soal menjadwalkan lewat share di HP tidak berlaku lagi.
 - [x] Alamat halaman unggah disimpan di Pengaturan dan bisa diubah (Aqil 21 Des). Nilai awal YouTube dan TikTok masuk akal; alamat Instagram dan Facebook (Meta Business Suite) belum diverifikasi.
