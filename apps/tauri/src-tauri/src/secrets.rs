@@ -21,6 +21,15 @@ fn valid_name(name: &str) -> bool {
         && !name.starts_with('-')
 }
 
+/// Memeriksa nama rahasia tanpa menyentuh penyimpanan.
+pub fn check_name(name: &str) -> Result<(), String> {
+    if valid_name(name) {
+        Ok(())
+    } else {
+        Err("Nama rahasia tidak valid.".into())
+    }
+}
+
 fn entry(name: &str) -> Result<Entry, String> {
     if !valid_name(name) {
         return Err("Nama rahasia tidak valid.".into());
@@ -44,15 +53,40 @@ pub fn r2_secret_access_key() -> Result<String, String> {
     })
 }
 
-#[tauri::command]
-pub fn secret_set(name: String, value: String) -> Result<(), String> {
+/// Menulis rahasia (menimpa yang lama).
+pub fn write(name: &str, value: &str) -> Result<(), String> {
     let value = value.trim();
     if value.is_empty() {
         return Err("Nilai rahasia kosong.".into());
     }
-    entry(&name)?
+    entry(name)?
         .set_password(value)
         .map_err(|e| format!("Gagal menyimpan ke Credential Manager: {e}"))
+}
+
+/// Menghapus rahasia; tidak galat kalau memang belum ada.
+pub fn delete(name: &str) -> Result<(), String> {
+    match entry(name)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(format!("Gagal menghapus dari Credential Manager: {e}")),
+    }
+}
+
+/// Rahasia yang boleh ditulis, dibaca, dan dihapus dari tampilan (isian di Pengaturan).
+/// Token akses akun (yt-refresh-*) sengaja tidak termasuk: hanya Rust yang menyentuhnya.
+fn frontend_allowed(name: &str) -> Result<(), String> {
+    const ALLOWED: [&str; 3] = [R2_SECRET_ACCESS_KEY, "google-client-id", "google-client-secret"];
+    if ALLOWED.contains(&name) {
+        Ok(())
+    } else {
+        Err("Rahasia ini tidak boleh diakses dari tampilan.".into())
+    }
+}
+
+#[tauri::command]
+pub fn secret_set(name: String, value: String) -> Result<(), String> {
+    frontend_allowed(&name)?;
+    write(&name, &value)
 }
 
 #[tauri::command]
@@ -63,15 +97,14 @@ pub fn secret_has(name: String) -> Result<bool, String> {
 /// Hanya dipanggil dari tombol Tampilkan di Pengaturan (untuk cadangan).
 #[tauri::command]
 pub fn secret_get(name: String) -> Result<Option<String>, String> {
+    frontend_allowed(&name)?;
     read(&name)
 }
 
 #[tauri::command]
 pub fn secret_delete(name: String) -> Result<(), String> {
-    match entry(&name)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("Gagal menghapus dari Credential Manager: {e}")),
-    }
+    frontend_allowed(&name)?;
+    delete(&name)
 }
 
 #[cfg(test)]
@@ -97,8 +130,17 @@ mod tests {
     }
 
     #[test]
+    fn token_akun_tidak_bisa_diakses_dari_tampilan() {
+        assert!(secret_get("yt-refresh-teman-pulang".into()).is_err());
+        assert!(secret_set("yt-refresh-teman-pulang".into(), "x".into()).is_err());
+        assert!(secret_delete("yt-refresh-teman-pulang".into()).is_err());
+        assert!(frontend_allowed("r2-secret-access-key").is_ok());
+        assert!(frontend_allowed("google-client-secret").is_ok());
+    }
+
+    #[test]
     fn nama_tidak_valid_ditolak_sebelum_menyentuh_penyimpanan() {
-        assert!(secret_set("A B".into(), "x".into()).is_err());
+        assert!(write("A B", "x").is_err());
         assert!(secret_has("../x".into()).is_err());
     }
 
@@ -107,12 +149,12 @@ mod tests {
     #[ignore]
     fn tulis_baca_hapus_di_credential_manager() {
         let name = "uji-waybill-sementara";
-        secret_set(name.into(), "nilai-uji".into()).unwrap();
+        write(name, "nilai-uji").unwrap();
         assert!(secret_has(name.into()).unwrap());
-        assert_eq!(secret_get(name.into()).unwrap().as_deref(), Some("nilai-uji"));
-        secret_delete(name.into()).unwrap();
+        assert_eq!(read(name).unwrap().as_deref(), Some("nilai-uji"));
+        delete(name).unwrap();
         assert!(!secret_has(name.into()).unwrap());
         // menghapus yang sudah tidak ada tidak galat
-        secret_delete(name.into()).unwrap();
+        delete(name).unwrap();
     }
 }

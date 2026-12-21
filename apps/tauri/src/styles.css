@@ -1018,6 +1018,13 @@ button {
   content: "";
 }
 
+/* Sambungan YouTube per akun */
+.yt-state {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  align-self: center;
+}
+
 /* Folder unduhan dan pembersihan */
 .dir-actions {
   display: flex;

@@ -4,6 +4,7 @@ mod prepare;
 mod r2;
 mod scan;
 mod secrets;
+mod youtube;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,7 +29,10 @@ pub fn run() {
             secrets::secret_set,
             secrets::secret_has,
             secrets::secret_get,
-            secrets::secret_delete
+            secrets::secret_delete,
+            youtube::youtube_connect,
+            youtube::youtube_check,
+            youtube::youtube_disconnect
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

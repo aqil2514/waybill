@@ -5,6 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import { appVersion, checkForUpdate, installUpdate, updateError, type Update } from "../lib/updater";
 import { listBrowsers, openUploadPage, type BrowserInfo } from "../lib/browser";
 import {
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+  checkYoutube,
+  connectYoutube,
+  disconnectYoutube,
+  statusText,
+  type YoutubeStatus,
+} from "../lib/youtube";
+import {
   ACCOUNT_COLORS,
   PLATFORMS,
   PLATFORM_NAMES,
@@ -107,6 +116,70 @@ export default function Pengaturan() {
       setDirError("Tidak bisa membuka pemilih folder. Ketik jalurnya langsung.");
     }
   }
+
+  // F16/F17: kredensial aplikasi Google dan sambungan YouTube per akun.
+  const [googleId, setGoogleId] = useState("");
+  const [googleSecret, setGoogleSecret] = useState("");
+  const [googleSecretSaved, setGoogleSecretSaved] = useState(false);
+  const [googlePesan, setGooglePesan] = useState<{ teks: string; galat: boolean } | null>(null);
+  const [yt, setYt] = useState<Record<string, { sibuk: boolean; status?: YoutubeStatus; pesan?: string }>>({});
+
+  const setYtFor = (id: string, patch: { sibuk?: boolean; status?: YoutubeStatus; pesan?: string }) =>
+    setYt((m) => ({ ...m, [id]: { ...m[id], ...patch, sibuk: patch.sibuk ?? false } }));
+
+  const periksaYt = (id: string) => {
+    setYtFor(id, { sibuk: true, pesan: undefined });
+    checkYoutube(id)
+      .then((status) => setYtFor(id, { sibuk: false, status }))
+      .catch(() => setYtFor(id, { sibuk: false }));
+  };
+
+  useEffect(() => {
+    // Hanya jalan di jendela Tauri; di browser biasa semua panggilan gagal dan diabaikan.
+    invoke<string | null>("secret_get", { name: GOOGLE_CLIENT_ID })
+      .then((v) => setGoogleId(v ?? ""))
+      .catch(() => {});
+    invoke<boolean>("secret_has", { name: GOOGLE_CLIENT_SECRET })
+      .then(setGoogleSecretSaved)
+      .catch(() => {});
+    saved.accounts.filter((a) => "YT" in a.platforms).forEach((a) => periksaYt(a.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const simpanGoogle = async () => {
+    setGooglePesan(null);
+    try {
+      if (googleId.trim()) await invoke("secret_set", { name: GOOGLE_CLIENT_ID, value: googleId.trim() });
+      if (googleSecret.trim()) {
+        await invoke("secret_set", { name: GOOGLE_CLIENT_SECRET, value: googleSecret.trim() });
+        setGoogleSecretSaved(true);
+        setGoogleSecret("");
+      }
+      setGooglePesan({ teks: "Tersimpan di Windows Credential Manager.", galat: false });
+    } catch (err) {
+      setGooglePesan({ teks: typeof err === "string" ? err : "Gagal menyimpan. Penyimpanan aman hanya ada di jendela aplikasi.", galat: true });
+    }
+  };
+
+  const sambungkanYt = async (account: Account) => {
+    setYtFor(account.id, { sibuk: true, pesan: "Menunggu login di browser..." });
+    try {
+      const status = await connectYoutube(account);
+      setYtFor(account.id, { sibuk: false, status, pesan: undefined });
+    } catch (err) {
+      setYtFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal menyambungkan." });
+    }
+  };
+
+  const putuskanYt = async (account: Account) => {
+    setYtFor(account.id, { sibuk: true, pesan: undefined });
+    try {
+      await disconnectYoutube(account.id);
+      setYtFor(account.id, { sibuk: false, status: { state: "belum", channel: null, pesan: null } });
+    } catch (err) {
+      setYtFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal memutuskan." });
+    }
+  };
 
   const dirty = useMemo(
     () => JSON.stringify({ r2, accounts, urls, downloadDir }) !== JSON.stringify(saved),
@@ -345,6 +418,53 @@ export default function Pengaturan() {
         </div>
       </section>
 
+      {/* F17: kredensial aplikasi developer Google (untuk menyambungkan YouTube) */}
+      <section className="label">
+        <div className="label-top">
+          <h2 className="cond">Google (YouTube)</h2>
+          <small>F17</small>
+        </div>
+        <div className="label-body">
+          <div className="field">
+            <label htmlFor="g-id">Client ID</label>
+            <div className="input">
+              <input
+                id="g-id"
+                value={googleId}
+                onChange={(e) => setGoogleId(e.target.value.trim())}
+                placeholder="xxxx.apps.googleusercontent.com"
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="g-secret">Client secret</label>
+            <div className="input">
+              <input
+                id="g-secret"
+                type="password"
+                value={googleSecret}
+                onChange={(e) => setGoogleSecret(e.target.value.trim())}
+                placeholder={googleSecretSaved ? "tersimpan di Windows Credential Manager (ketik untuk mengganti)" : ""}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+            <div className="hint">
+              Dari Google Cloud Console, Google Auth Platform, Clients (tipe Desktop app). Disimpan di Windows
+              Credential Manager, tidak di berkas pengaturan.
+            </div>
+          </div>
+          <div className="dir-actions">
+            <button type="button" className="mini" onClick={() => void simpanGoogle()} disabled={!googleId.trim() && !googleSecret.trim()}>
+              SIMPAN KREDENSIAL
+            </button>
+          </div>
+          {googlePesan && <div className={googlePesan.galat ? "hint err" : "hint"}>{googlePesan.teks}</div>}
+        </div>
+      </section>
+
       {/* Alamat halaman unggah per platform (dibuka tombol Siapkan unggah) */}
       <section className="label">
         <div className="label-top">
@@ -552,6 +672,43 @@ export default function Pengaturan() {
                 </div>
                 {bukaPesan[account.id] && <span className="hint">{bukaPesan[account.id]}</span>}
               </div>
+
+              {"YT" in account.platforms && (
+                <div className="browser-row">
+                  <label>Akun YouTube</label>
+                  <div className="browser-pick">
+                    <span className="yt-state">
+                      {yt[account.id]?.sibuk && !yt[account.id]?.status
+                        ? "Memeriksa..."
+                        : yt[account.id]?.status
+                          ? statusText(yt[account.id].status!)
+                          : "Belum diperiksa"}
+                    </span>
+                    <button
+                      type="button"
+                      className="mini"
+                      disabled={yt[account.id]?.sibuk}
+                      onClick={() => void sambungkanYt(account)}
+                    >
+                      {yt[account.id]?.status?.state === "tersambung" ? "SAMBUNGKAN ULANG" : "SAMBUNGKAN"}
+                    </button>
+                    {yt[account.id]?.status && yt[account.id].status!.state !== "belum" && (
+                      <button
+                        type="button"
+                        className="mini ghost"
+                        disabled={yt[account.id]?.sibuk}
+                        onClick={() => void putuskanYt(account)}
+                      >
+                        PUTUSKAN
+                      </button>
+                    )}
+                  </div>
+                  {yt[account.id]?.pesan && <span className="hint">{yt[account.id].pesan}</span>}
+                  {account.browser && (
+                    <span className="hint">Login dibuka di profil browser akun ini, jadi pilih channel akun ini.</span>
+                  )}
+                </div>
+              )}
 
               <div className="foot">
                 <span>{Object.keys(account.platforms).length} platform aktif</span>
