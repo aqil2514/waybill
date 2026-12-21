@@ -1,0 +1,17 @@
+{
+  "name": "waybill",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Waybill: aplikasi pengunggah konten (Tauri, Windows)",
+  "scripts": {
+    "postinstall": "npm --prefix apps/tauri install",
+    "dev": "npm --prefix apps/tauri run tauri -- dev",
+    "dev:web": "npm --prefix apps/tauri run dev",
+    "build": "npm --prefix apps/tauri run tauri -- build",
+    "build:web": "npm --prefix apps/tauri run build",
+    "android:init": "npm --prefix apps/tauri run tauri -- android init",
+    "android:dev": "npm --prefix apps/tauri run tauri -- android dev",
+    "android:build": "npm --prefix apps/tauri run tauri -- android build",
+    "tauri": "npm --prefix apps/tauri run tauri --"
+  }
+}

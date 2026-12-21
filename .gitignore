@@ -1,0 +1,11 @@
+# Rahasia dan pengaturan lokal tidak boleh masuk repo
+.env
+.env.*
+*.local.json
+credentials*.json
+client_secret*.json
+token*.json
+node_modules/
+target/
+dist/
+internal/

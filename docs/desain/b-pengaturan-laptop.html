@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Mockup Pengaturan (F1 dan F2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#141211; --paper:#e4ddd0; --card:#fff; --yellow:#f2c230;
+    --green:#2f7d54; --navy:#1f3a5f; --rust:#b8523a; --teal:#1f7585; --red:#d03a28;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1440px;height:900px;background:var(--paper);font-family:'Space Grotesk',sans-serif;color:var(--ink);overflow:hidden}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .cond{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase}
+
+  header{background:var(--ink);height:64px;display:flex;align-items:center;padding:0 24px;gap:22px}
+  header .brand{font-size:36px;color:var(--yellow);letter-spacing:.5px}
+  header .crumb{font-size:24px;color:#fff;font-weight:700}
+  header .crumb span{color:#8a8378;margin:0 8px}
+  header nav{margin-left:auto;display:flex;gap:8px}
+  header nav b{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:13px;letter-spacing:1px;color:#fff;border:2px solid #5b564e;padding:8px 14px;text-transform:uppercase}
+  header nav b.on{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+
+  main{display:grid;grid-template-columns:470px 1fr;gap:24px;padding:22px 24px}
+
+  .label{background:var(--card);border:3px solid var(--ink)}
+  .label > .top{background:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+  .label > .top h2{font-size:26px;color:var(--yellow)}
+  .label > .top small{font-family:'JetBrains Mono',monospace;color:#cfc8bb;font-size:12px}
+  .body{padding:16px}
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.5px;color:#6b665d;text-transform:uppercase;margin-bottom:5px}
+  .input{border:2px solid var(--ink);background:#fff;padding:9px 11px;font-family:'JetBrains Mono',monospace;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .input .ph{color:#9a948a}
+  .input .eye{font-size:11px;text-decoration:underline;color:#6b665d}
+  .hint{font-family:'JetBrains Mono',monospace;font-size:11px;color:#6b665d;margin-top:4px}
+
+  .btn{display:block;text-align:center;font-weight:700;border:3px solid var(--ink)}
+  .btn.primary{background:var(--yellow);padding:12px;font-size:24px;box-shadow:4px 4px 0 var(--ink)}
+  .btn.primary small{display:block;font-family:'JetBrains Mono',monospace;font-weight:400;font-size:11px;text-transform:none;letter-spacing:0;margin-top:2px}
+  .btn.ghost{background:#f6f2ea;padding:9px;font-size:13px;font-family:'JetBrains Mono',monospace}
+
+  .status{border:2px solid var(--green);background:#e8f3ec;color:var(--green);padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;margin-top:14px}
+  .status b{display:block;font-size:13px}
+  .note{margin-top:14px;border:2px dashed #8a8378;background:#faf7f0;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.55;color:#4a463f}
+
+  .accounts-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+  .accounts-head h2{font-size:30px}
+  .accounts-head p{font-family:'JetBrains Mono',monospace;font-size:12px;color:#6b665d;margin-top:2px}
+  .accounts-head .add{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;border:2px dashed var(--ink);padding:8px 12px;background:transparent}
+
+  .acc{display:grid;grid-template-columns:150px 1fr;background:var(--card);border:3px solid var(--ink);margin-bottom:12px}
+  .acc .side{color:#fff;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between}
+  .acc .side .n{font-size:28px;line-height:.95}
+  .acc .side .p{font-family:'JetBrains Mono',monospace;font-size:10px;opacity:.9;white-space:nowrap}
+  .acc .main{padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+  .acc .col label{display:block;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:1.5px;color:#6b665d;text-transform:uppercase;margin-bottom:5px}
+  .plats{display:flex;gap:6px}
+  .plat{width:40px;height:30px;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;background:#fff;color:#b4ad9f;border-color:#b4ad9f}
+  .plat.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .times{display:flex;gap:6px;flex-wrap:wrap}
+  .time{border:2px solid var(--ink);padding:3px 7px;font-family:'JetBrains Mono',monospace;font-size:12px;background:#fff;display:flex;gap:6px;align-items:center}
+  .time i{font-style:normal;font-weight:700;background:var(--ink);color:#fff;padding:1px 4px;font-size:10px}
+  .acc .foot{grid-column:1 / -1;display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;color:#6b665d;border-top:2px dashed #cfc8bb;padding-top:7px;margin-top:2px}
+  .acc .foot u{color:var(--ink)}
+  .savebar{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+  .savebar .hint{margin:0}
+  .savebar .btn{padding:10px 26px;font-size:22px;background:var(--green);color:#fff}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand cond">Antrean Kirim</div>
+  <div class="crumb cond">Pengaturan <span>/</span> Koneksi dan akun</div>
+  <nav><b>‹</b><b>›</b><b>Kalender</b><b>Riwayat</b><b class="on">Pengaturan</b></nav>
+</header>
+
+<main>
+  <!-- F1 -->
+  <section class="label">
+    <div class="top"><h2 class="cond">Koneksi R2</h2><small>F1</small></div>
+    <div class="body">
+      <div class="field">
+        <label>Endpoint</label>
+        <div class="input"><span>https://&lt;id-akun&gt;.r2.cloudflarestorage.com</span></div>
+      </div>
+      <div class="field">
+        <label>Nama bucket</label>
+        <div class="input"><span>nama-bucket-anda</span></div>
+        <div class="hint">Satu bucket untuk semua akun, dipisah per folder.</div>
+      </div>
+      <div class="field">
+        <label>Access key ID</label>
+        <div class="input"><span>••••••••••••••••••••</span><span class="eye">tampil</span></div>
+      </div>
+      <div class="field">
+        <label>Secret access key</label>
+        <div class="input"><span>••••••••••••••••••••••••••••••••</span><span class="eye">tampil</span></div>
+      </div>
+
+      <div class="btn primary cond">Tes koneksi<small>baca isi bucket, tanpa mengubah apa pun</small></div>
+
+      <div class="status">
+        <b>✓ TERHUBUNG · 0,4 DETIK</b>
+        4 folder akun ditemukan: religi, retailku, teman-pulang, iseng-nanya<br>
+        Terpakai 1,8 GB dari kuota gratis 10 GB
+      </div>
+
+      <div class="note">
+        Kunci disimpan hanya di perangkat ini dan tidak pernah masuk repo.
+        Pakai token R2 yang dibatasi ke satu bucket (baca dan tulis objek saja).
+      </div>
+    </div>
+  </section>
+
+  <!-- F2 -->
+  <section>
+    <div class="accounts-head">
+      <div>
+        <h2 class="cond">Akun</h2>
+        <p>Folder, platform aktif, dan jam rilis bawaan tiap akun. Jam bisa diubah per video.</p>
+      </div>
+      <div class="add">+ TAMBAH AKUN</div>
+    </div>
+
+    <div class="acc">
+      <div class="side" style="background:var(--green)"><div class="n cond">Religi</div><div class="p">religi/kirim/</div></div>
+      <div class="main">
+        <div class="col"><label>Platform aktif</label>
+          <div class="plats"><div class="plat on">YT</div><div class="plat on">IG</div><div class="plat on">TT</div><div class="plat on">FB</div></div></div>
+        <div class="col"><label>Jam rilis bawaan (WIB)</label>
+          <div class="times"><div class="time"><i>YT</i>17.30</div><div class="time"><i>IG</i>17.30</div><div class="time"><i>TT</i>17.30</div><div class="time"><i>FB</i>17.30</div></div></div>
+        <div class="foot"><span>77 objek di kirim/</span><u>hapus akun</u></div>
+      </div>
+    </div>
+
+    <div class="acc">
+      <div class="side" style="background:var(--navy)"><div class="n cond">Retailku</div><div class="p">retailku/kirim/</div></div>
+      <div class="main">
+        <div class="col"><label>Platform aktif</label>
+          <div class="plats"><div class="plat on">YT</div><div class="plat on">IG</div><div class="plat on">TT</div><div class="plat on">FB</div></div></div>
+        <div class="col"><label>Jam rilis bawaan (WIB)</label>
+          <div class="times"><div class="time"><i>YT</i>15.00</div><div class="time"><i>IG</i>15.00</div><div class="time"><i>TT</i>15.00</div><div class="time"><i>FB</i>15.00</div></div></div>
+        <div class="foot"><span>42 objek di kirim/</span><u>hapus akun</u></div>
+      </div>
+    </div>
+
+    <div class="acc">
+      <div class="side" style="background:var(--rust)"><div class="n cond">Teman<br>Pulang</div><div class="p">teman-pulang/kirim/</div></div>
+      <div class="main">
+        <div class="col"><label>Platform aktif</label>
+          <div class="plats"><div class="plat on">YT</div><div class="plat">IG</div><div class="plat on">TT</div><div class="plat">FB</div></div></div>
+        <div class="col"><label>Jam rilis bawaan (WIB)</label>
+          <div class="times"><div class="time"><i>YT</i>19.00</div><div class="time"><i>TT</i>19.00</div></div></div>
+        <div class="foot"><span>43 objek di kirim/</span><u>hapus akun</u></div>
+      </div>
+    </div>
+
+    <div class="acc">
+      <div class="side" style="background:var(--teal)"><div class="n cond">Iseng<br>Nanya</div><div class="p">iseng-nanya/kirim/</div></div>
+      <div class="main">
+        <div class="col"><label>Platform aktif</label>
+          <div class="plats"><div class="plat on">YT</div><div class="plat on">IG</div><div class="plat on">TT</div><div class="plat on">FB</div></div></div>
+        <div class="col"><label>Jam rilis bawaan (WIB)</label>
+          <div class="times"><div class="time"><i>YT</i>12.00</div><div class="time"><i>IG</i>12.00</div><div class="time"><i>TT</i>12.00</div><div class="time"><i>FB</i>12.00</div></div></div>
+        <div class="foot"><span>42 objek di kirim/</span><u>hapus akun</u></div>
+      </div>
+    </div>
+
+    <div class="savebar">
+      <div class="hint">Perubahan belum disimpan: jam rilis Teman Pulang</div>
+      <div class="btn cond">Simpan pengaturan</div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

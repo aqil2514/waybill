@@ -1,0 +1,40 @@
+name: CI
+
+# Memastikan kode tetap bisa dibangun dan lolos tes tiap ada perubahan.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/tauri/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/tauri/src-tauri -> target
+
+      - name: Pasang dependensi frontend
+        run: npm ci
+        working-directory: apps/tauri
+
+      - name: Cek tipe dan bangun frontend
+        run: npm run build
+        working-directory: apps/tauri
+
+      - name: Tes Rust
+        run: cargo test
+        working-directory: apps/tauri/src-tauri

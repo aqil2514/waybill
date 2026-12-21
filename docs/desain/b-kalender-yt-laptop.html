@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Mockup Kalender dan Label Kirim, tab YT (R2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#141211;--paper:#e4ddd0;--card:#fff;--yellow:#f2c230;--green:#2f7d54;--navy:#1f3a5f;--rust:#b8523a;--teal:#1f7585;--red:#d03a28;--muted:#6b665d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1440px;height:1000px;background:var(--paper);font-family:'Space Grotesk',sans-serif;color:var(--ink);overflow:hidden}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .cond{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase}
+
+  header{background:var(--ink);height:60px;display:flex;align-items:center;padding:0 24px;gap:22px}
+  header .brand{font-size:34px;color:var(--yellow)}
+  header .week{font-size:22px;color:#fff;font-weight:700}
+  header .week span{color:#8a8378;margin:0 8px}
+  header nav{margin-left:auto;display:flex;gap:8px}
+  header nav b{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:12px;letter-spacing:1px;color:#fff;border:2px solid #5b564e;padding:7px 13px;text-transform:uppercase}
+  header nav b.on{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:18px;padding:14px 24px 0}
+  .layout > div{min-width:0}
+
+  .stats{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .stat{border:2px solid var(--ink);background:#fff;font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 10px;white-space:nowrap}
+  .stat b{font-size:13px}
+  .warn{flex:1;background:var(--red);color:#fff;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sync{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap}
+
+  .grid{display:grid;grid-template-columns:84px repeat(7,1fr);gap:6px}
+  .dayh{padding:4px 8px;border-bottom:4px solid var(--ink);display:flex;align-items:baseline;gap:6px;font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase}
+  .dayh small{font-size:13px;color:var(--muted)}
+  .dayh big{font-size:30px;line-height:1}
+  .dayh.today{background:var(--ink);color:#fff}
+  .dayh.today small{color:var(--yellow)} .dayh.today big{color:var(--yellow)}
+
+  .acct{color:#fff;padding:8px 9px;display:flex;flex-direction:column;justify-content:space-between}
+  .acct .n{font-size:20px;line-height:.95}
+  .acct .p{font-family:'JetBrains Mono',monospace;font-size:9.5px;opacity:.9}
+  .cell{border:2px dashed #b9b2a3;padding:4px;display:flex;flex-direction:column;gap:4px;min-height:96px}
+  .cell.today{background:#e8dab0}
+
+  .vcard{background:#fff;border:2px solid var(--ink);border-top-width:7px;padding:4px 6px 5px;position:relative}
+  .vcard .t{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted)}
+  .vcard .ti{font-weight:700;font-size:11.5px;line-height:1.15;margin:1px 0 4px}
+  .chips{display:flex;gap:2px}
+  .chip{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:8.5px;border:1.5px solid var(--ink);padding:1px 3px;background:#fff}
+  .chip.done{background:var(--ink);color:#fff}
+  .chip.bad{border-color:var(--red);color:var(--red)}
+  .chip.sel{background:var(--yellow)}
+  .note{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:var(--red);margin-top:3px;line-height:1.25}
+  .vcard.conflict{border-color:var(--red);border-top-color:var(--red)}
+  .vcard.picked{outline:3px solid var(--yellow);outline-offset:1px}
+  .stamp{position:absolute;right:-4px;bottom:2px;transform:rotate(-8deg);border:2px solid var(--green);color:var(--green);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:10px;padding:0 3px;background:#fff;letter-spacing:.3px}
+  .vcard.sched .chips{margin-bottom:12px}
+  .gr{border-top-color:var(--green)} .nv{border-top-color:var(--navy)} .rs{border-top-color:var(--rust)} .tl{border-top-color:var(--teal)}
+
+  .tray{margin-top:12px;border:3px solid var(--ink);background:#f6f2ea}
+  .tray-h{background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 12px}
+  .tray-h h3{font-size:19px;color:var(--yellow)}
+  .tray-h span{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#cfc8bb}
+  .tray-b{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px}
+  .tcard{background:#fff;border:2px solid var(--ink);border-top-width:7px;padding:5px 7px 6px}
+  .tcard .t{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted)}
+  .tcard .ti{font-weight:700;font-size:12px;line-height:1.15;margin:1px 0 5px}
+  .tcard .row{display:flex;justify-content:space-between;align-items:center}
+  .pick{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;border:2px solid var(--ink);background:var(--yellow);padding:2px 6px}
+  .tcard.incomplete{border-style:dashed;border-color:var(--red);border-top-color:var(--red);background:#fbf1ee}
+  .tcard.incomplete .pick{background:#fff;border-color:#b4ad9f;color:#9a948a}
+
+  /* Label Kirim */
+  .label{background:#fff;border:3px solid var(--ink);align-self:start}
+  .label .top{background:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:8px 14px}
+  .label .top h2{font-size:24px;color:var(--yellow)}
+  .label .top small{font-family:'JetBrains Mono',monospace;color:#cfc8bb;font-size:10.5px}
+  .label .body{padding:12px 14px 14px}
+  .bars{height:38px;background:repeating-linear-gradient(90deg,#141211 0 2px,#fff 2px 4px,#141211 4px 5px,#fff 5px 8px,#141211 8px 11px,#fff 11px 12px)}
+  .path{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;margin:3px 0 5px;color:#4a463f;white-space:nowrap;overflow:hidden}
+  .title{font-size:29px;line-height:.95;margin-bottom:8px}
+  .kv{display:grid;grid-template-columns:86px 1fr;border-top:2px solid var(--ink);padding:6px 0;font-size:13px;align-items:center}
+  .kv .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--muted)}
+  .kv .v{font-weight:700}
+  .kv u{font-size:11px;font-weight:400;margin-left:6px}
+  .kv .sub{display:block;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:400;color:var(--muted)}
+  .ok{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:400;line-height:1.55}
+  .ok i{font-style:normal;color:var(--green);font-weight:700}
+  .tabs{display:flex;gap:4px;margin-bottom:8px}
+  .tabs b{font-family:'JetBrains Mono',monospace;font-size:11px;border:2px solid var(--ink);padding:3px 12px}
+  .tabs b.on{background:var(--yellow)}
+  .cap{border:2px dashed #8a8378;background:#faf7f0;padding:8px 10px;font-size:12px;line-height:1.4;margin-top:6px}
+  .cnt{text-align:right;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--muted);margin:2px 0 8px}
+  .share{background:var(--yellow);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);text-align:center;padding:8px;font-size:23px}
+  .share small{display:block;font-family:'JetBrains Mono',monospace;font-weight:400;font-size:9.5px;text-transform:none;letter-spacing:0}
+  .row3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:9px;border:2px solid var(--ink)}
+  .row2{display:grid;grid-template-columns:repeat(2,1fr);margin-top:6px;border:2px solid var(--ink)}
+  .row3 b,.row2 b{font-family:'JetBrains Mono',monospace;font-size:10.5px;text-align:center;padding:6px 2px;border-right:2px solid var(--ink)}
+  .row3 b:last-child,.row2 b:last-child{border-right:0}
+  .row2 b{background:#f6f2ea}
+  .mark{border:3px solid var(--green);color:var(--green);text-align:center;padding:7px;font-size:22px;margin-top:9px}
+  .foot{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .fl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--muted);margin:8px 0 3px;display:flex;justify-content:space-between}
+  .fl em{font-style:normal;letter-spacing:0}
+  .jd{border:2px dashed #8a8378;background:#faf7f0;padding:6px 9px;font-size:12.5px;font-weight:700;line-height:1.3}
+  .ds{border:2px dashed #8a8378;background:#faf7f0;padding:7px 9px;font-size:11px;line-height:1.38;height:118px;overflow:hidden;position:relative}
+  .ds p{margin-bottom:5px}
+  .ds:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(transparent,#faf7f0)}
+  .tip{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--muted);text-align:center;margin-top:5px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand cond">Antrean Kirim</div>
+  <div class="week cond">Minggu 52 <span>/</span> 21–27 Des 2026</div>
+  <nav><b>‹</b><b>›</b><b class="on">Kalender</b><b>Riwayat</b><b>Pengaturan</b></nav>
+</header>
+
+<div class="layout">
+<div>
+  <div class="stats">
+    <div class="stat"><b>9</b> siap kirim</div>
+    <div class="stat"><b>1</b> kurang isi</div>
+    <div class="stat"><b>2</b> dijadwalkan</div>
+    <div class="warn">2 peringatan: slot sama 25 Des 12.00 (Religi) · 1 video belum lengkap</div>
+    <div class="sync">R2 08.12 · 9 video</div>
+  </div>
+
+  <div class="grid">
+    <div></div>
+    <div class="dayh today"><small>Sen</small><big>21</big></div>
+    <div class="dayh"><small>Sel</small><big>22</big></div>
+    <div class="dayh"><small>Rab</small><big>23</big></div>
+    <div class="dayh"><small>Kam</small><big>24</big></div>
+    <div class="dayh"><small>Jum</small><big>25</big></div>
+    <div class="dayh"><small>Sab</small><big>26</big></div>
+    <div class="dayh"><small>Min</small><big>27</big></div>
+
+    <!-- RELIGI -->
+    <div class="acct" style="background:var(--green)"><div class="n cond">Religi</div><div class="p">YT IG TT FB</div></div>
+    <div class="cell today"></div>
+    <div class="cell"><div class="vcard gr"><div class="t">22 DES · 12.00</div><div class="ti">Lupa Bismillah, Masih Ada Susulan</div><div class="chips"><span class="chip">YT</span><span class="chip">IG</span><span class="chip">TT</span><span class="chip">FB</span></div></div></div>
+    <div class="cell"><div class="vcard gr"><div class="t">23 DES · 19.00</div><div class="ti">Puasa Tiga Hari Mulai Besok</div><div class="chips"><span class="chip">YT</span><span class="chip">IG</span><span class="chip">TT</span><span class="chip">FB</span></div></div></div>
+    <div class="cell"></div>
+    <div class="cell">
+      <div class="vcard gr conflict"><div class="t">25 DES · 12.00</div><div class="ti">Naik Takbir, Turun Tasbih</div><div class="chips"><span class="chip bad">YT</span><span class="chip">IG</span><span class="chip bad">TT</span><span class="chip">FB</span></div><div class="note">! Slot sama: YT, TT 12.00</div></div>
+      <div class="vcard gr conflict"><div class="t">25 DES · 12.00</div><div class="ti">Sebelum Pintu Ditutup</div><div class="chips"><span class="chip bad">YT</span><span class="chip">IG</span><span class="chip bad">TT</span><span class="chip">FB</span></div></div>
+    </div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+
+    <!-- RETAILKU -->
+    <div class="acct" style="background:var(--navy)"><div class="n cond">Retailku</div><div class="p">YT IG TT FB</div></div>
+    <div class="cell today"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+
+    <!-- TEMAN PULANG -->
+    <div class="acct" style="background:var(--rust)"><div class="n cond">Teman<br>Pulang</div><div class="p">YT TT</div></div>
+    <div class="cell today"><div class="vcard rs sched"><div class="t">21 DES · 19.00</div><div class="ti">Dompet Tanggal Tua</div><div class="chips"><span class="chip done">YT</span><span class="chip done">TT</span></div><div class="stamp">DIJADWALKAN</div></div></div>
+    <div class="cell"></div>
+    <div class="cell">
+      <div class="vcard rs"><div class="t">23 DES · 12.00</div><div class="ti">Pertanyaan Kapan</div><div class="chips"><span class="chip done">YT</span><span class="chip">TT</span></div></div>
+      <div class="vcard rs"><div class="t">23 DES · 19.00</div><div class="ti">Udah Makan, Nak?</div><div class="chips"><span class="chip">YT</span><span class="chip">TT</span></div></div>
+    </div>
+    <div class="cell"><div class="vcard rs"><div class="t">24 DES · 19.00</div><div class="ti">Libur Tetap Kerja</div><div class="chips"><span class="chip">YT</span><span class="chip">TT</span></div></div></div>
+    <div class="cell"><div class="vcard rs"><div class="t">25 DES · 19.00</div><div class="ti">Chat Lama</div><div class="chips"><span class="chip">YT</span><span class="chip">TT</span></div></div></div>
+    <div class="cell"><div class="vcard rs picked"><div class="t">26 DES · 19.00</div><div class="ti">Jam 2 Pagi, Demam, Sendirian di Kos</div><div class="chips"><span class="chip sel">YT</span><span class="chip">TT</span></div></div></div>
+    <div class="cell"><div class="vcard rs"><div class="t">27 DES · 19.00</div><div class="ti">Tahun Ini Berat</div><div class="chips"><span class="chip">YT</span><span class="chip">TT</span></div></div></div>
+
+    <!-- ISENG NANYA -->
+    <div class="acct" style="background:var(--teal)"><div class="n cond">Iseng<br>Nanya</div><div class="p">YT IG TT FB</div></div>
+    <div class="cell today"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+  </div>
+
+  <div class="tray">
+    <div class="tray-h"><h3 class="cond">Belum diberi tanggal · 5</h3><span>klik Pilih tanggal, atau seret kartu ke kalender</span></div>
+    <div class="tray-b">
+      <div class="tcard gr"><div class="t">RELIGI</div><div class="ti">Demam Nggak Sia-Sia</div><div class="row"><div class="chips"><span class="chip">YT</span><span class="chip">IG</span><span class="chip">TT</span><span class="chip">FB</span></div><span class="pick">PILIH TANGGAL</span></div></div>
+      <div class="tcard gr"><div class="t">RELIGI</div><div class="ti">Libur Hampir Habis</div><div class="row"><div class="chips"><span class="chip">YT</span><span class="chip">IG</span><span class="chip">TT</span><span class="chip">FB</span></div><span class="pick">PILIH TANGGAL</span></div></div>
+      <div class="tcard gr"><div class="t">RELIGI</div><div class="ti">Malam Jumat Al-Kahfi</div><div class="row"><div class="chips"><span class="chip">YT</span><span class="chip">IG</span><span class="chip">TT</span><span class="chip">FB</span></div><span class="pick">PILIH TANGGAL</span></div></div>
+      <div class="tcard nv"><div class="t">RETAILKU</div><div class="ti">Bengkel Bon</div><div class="row"><div class="chips"><span class="chip">YT</span><span class="chip">IG</span><span class="chip">TT</span><span class="chip">FB</span></div><span class="pick">PILIH TANGGAL</span></div></div>
+      <div class="tcard nv incomplete"><div class="t">RETAILKU</div><div class="ti">bon-langganan-warung</div><div class="row"><div class="note" style="margin:0">! manifest.json belum ada<br>(mungkin masih diunggah)</div><span class="pick">PILIH TANGGAL</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- LABEL KIRIM -->
+<aside class="label">
+  <div class="top"><h2 class="cond">Label Kirim</h2><small>teman-pulang · v1</small></div>
+  <div class="body">
+    <div class="bars"></div>
+    <div class="path">TEMAN-PULANG/2026-12-26-DEMAM-SENDIRIAN</div>
+    <div class="title cond">Jam 2 Pagi, Demam, Sendirian di Kos</div>
+
+    <div class="tabs"><b class="on">YT</b><b>TT</b></div>
+
+    <div class="kv"><div class="k">TUJUAN</div><div class="v">YouTube Shorts</div></div>
+    <div class="kv"><div class="k">JADWAL</div><div class="v">Sabtu 26 Des · 19.00 WIB<u>ubah</u><span class="sub">jam bawaan akun · bisa diubah untuk video ini saja</span></div></div>
+    <div class="kv"><div class="k">ISI PAKET</div><div class="ok"><i>✓</i> MP4 · 7,5 MB · SHA256 cocok<br><i>✓</i> thumbnail.jpg<br><i>✓</i> caption/youtube-shorts.txt</div></div>
+
+    <div class="fl"><span>JUDUL</span><em>43 / 100 karakter</em></div>
+    <div class="jd">Jam 2 Pagi, Demam, Sendirian di Kos #shorts</div>
+
+    <div class="fl"><span>DESKRIPSI</span><em>±510 / 5.000 karakter</em></div>
+    <div class="ds">
+      <p>Jam dua pagi, termometer bilang 38,5. Badan panas, kepala berat, dan nggak ada yang tahu kamu lagi sakit. Minta tolong itu bukan ngerepotin.</p>
+      <p>Contoh pesan yang bisa kamu kirim: "Aku lagi demam, besok pagi bisa titip obat sama bubur?"</p>
+      <p>Sambil nunggu: minum air sedikit-sedikit, pakai baju tipis, istirahat. Kalau sesak napas, demam lebih dari tiga hari, ...</p>
+    </div>
+
+    <div class="share cond" style="margin-top:10px">Siapkan unggah<small>unduh MP4, buka folder file, dan buka halaman unggah YouTube Studio</small></div>
+    <div class="tip">Di Android tombol ini jadi "Salin judul &amp; share" ke aplikasi YouTube</div>
+    <div class="row3"><b>Salin judul</b><b>Salin deskripsi</b><b>Buka thumbnail</b></div>
+    <div class="row2"><b>Buka folder unduhan</b><b>Buka YouTube Studio</b></div>
+    <div class="mark cond">Tandai terjadwal</div>
+
+    <div class="foot">Label lain video ini: TT (belum)<br>Status disimpan di manifest.json di R2. Video tidak dipindah; setelah YT dan TT selesai, thread Claude membacanya.</div>
+  </div>
+</aside>
+</div>
+
+</body>
+</html>

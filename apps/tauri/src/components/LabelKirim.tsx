@@ -1,0 +1,375 @@
+// Panel Label Kirim (F7 sampai F9): siapkan unggah, salin caption, tandai terjadwal, atur jam per platform.
+// Dipasang dengan `key` per video supaya keadaannya (tab, unduhan) mulai dari awal untuk tiap video.
+
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { useEffect, useState } from "react";
+
+import { openInAccountBrowser, openUploadPage } from "../lib/browser";
+import { fromIso, shortDate, showTime, slotsOf } from "../lib/kalender";
+import {
+  copyText,
+  deleteDownload,
+  errorText,
+  localStatus,
+  nowIso,
+  parseYoutube,
+  preparePackage,
+  readCaption,
+  setPlatformStatus,
+  setPlatformTime,
+  setPlatformUrl,
+  type LocalStatus,
+} from "../lib/kirim";
+import type { VideoItem } from "../lib/scan";
+import { loadDownloadDir, loadUploadUrls, PLATFORM_NAMES, type Account, type PlatformKey, type R2Config } from "../lib/settings";
+
+interface Props {
+  video: VideoItem;
+  account: Account | undefined;
+  r2: R2Config;
+  /** Ubah video ini di layar setelah manifest berhasil ditulis. */
+  onPatch: (fn: (v: VideoItem) => VideoItem) => void;
+  renderDatePick: (label: string, className: string) => React.ReactNode;
+  /** Tab platform awal (YT, IG, TT, FB), misalnya dari tautan Riwayat. */
+  initialTab?: string | null;
+}
+
+type Caption = { phase: "loading" } | { phase: "missing" } | { phase: "error"; message: string } | { phase: "ok"; text: string };
+type Msg = { kind: "ok" | "bad"; text: string } | null;
+
+const MB = (n: number) => (n / 1048576).toFixed(1).replace(".", ",");
+
+export default function LabelKirim({ video, account, r2, onPatch, renderDatePick, initialTab }: Props) {
+  const slots = slotsOf(video, account);
+  const [tab, setTab] = useState<PlatformKey | null>(
+    () => (slots.find((s) => s.key === initialTab) ?? slots.find((s) => s.state.state !== "terjadwal") ?? slots[0])?.key ?? null,
+  );
+  const active = slots.find((s) => s.key === tab) ?? slots[0];
+
+  const [caption, setCaption] = useState<Caption>({ phase: "loading" });
+  const downloadDir = loadDownloadDir();
+  const [local, setLocal] = useState<LocalStatus | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+
+  const platform = active?.state.platform;
+  const captionMissing = platform ? video.kurang.includes(`caption:${platform}`) : false;
+
+  // Berkas unduhan yang sudah ada di komputer (dari sesi sebelumnya juga).
+  useEffect(() => {
+    localStatus(downloadDir, video.accountId, video.folder)
+      .then(setLocal)
+      .catch(() => setLocal(null));
+  }, [downloadDir, video.accountId, video.folder]);
+
+  useEffect(() => {
+    if (!platform) return;
+    setMsg(null);
+    if (captionMissing) {
+      setCaption({ phase: "missing" });
+      return;
+    }
+    let cancelled = false;
+    setCaption({ phase: "loading" });
+    readCaption(r2, video.folder, platform)
+      .then((text) => !cancelled && setCaption({ phase: "ok", text }))
+      .catch((e) => !cancelled && setCaption({ phase: "error", message: errorText(e, "Caption gagal dibaca.") }));
+    return () => {
+      cancelled = true;
+    };
+  }, [r2, video.folder, platform, captionMissing]);
+
+  if (!active) {
+    return <p className="soon">Akun ini belum punya platform aktif untuk video ini.</p>;
+  }
+
+  const captionText = caption.phase === "ok" ? caption.text : "";
+  const yt = active.key === "YT" ? parseYoutube(captionText) : null;
+  const done = active.state.state === "terjadwal";
+  const defaultTime = account?.platforms[active.key];
+
+  async function copy(text: string, what: string) {
+    try {
+      await copyText(text);
+      setMsg({ kind: "ok", text: `${what} disalin ke clipboard.` });
+    } catch {
+      setMsg({ kind: "bad", text: `Gagal menyalin ${what.toLowerCase()}.` });
+    }
+  }
+
+  /** F7: hanya mengunduh dan memverifikasi video. Menyalin caption dan membuka folder/halaman unggah adalah tombol terpisah. */
+  async function unduh() {
+    if (!video.mp4) return setMsg({ kind: "bad", text: "MP4 belum ada di R2." });
+    setMsg(null);
+    setBusy("Mengunduh dan memeriksa video…");
+    try {
+      const pkg = await preparePackage(r2, downloadDir, video.accountId, video.folder, video.mp4, video.thumbnail);
+      setLocal(await localStatus(downloadDir, video.accountId, video.folder).catch(() => null));
+      setMsg({ kind: "ok", text: pkg.reused ? "Video sudah ada di komputer dan cocok, tidak diunduh lagi." : "Video diunduh dan SHA256 cocok." });
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Gagal mengunduh video.") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function bukaHalaman() {
+    if (!account) return;
+    try {
+      await openUploadPage(account, active.key, loadUploadUrls());
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Gagal membuka halaman unggah.") });
+    }
+  }
+
+  async function bukaFolder() {
+    if (!local?.firstFile) return;
+    try {
+      await revealItemInDir(local.firstFile);
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Gagal membuka folder.") });
+    }
+  }
+
+  /** Pembersihan manual: hapus berkas unduhan video ini (R2 tidak disentuh). */
+  async function hapusUnduhan() {
+    setConfirmDelete(false);
+    try {
+      const freed = await deleteDownload(downloadDir, video.accountId, video.folder);
+      setLocal(null);
+      setMsg({ kind: "ok", text: `Unduhan dihapus, ${MB(freed)} MB dibebaskan. Video di R2 tetap ada.` });
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Gagal menghapus unduhan.") });
+    }
+  }
+
+  /** F9: tulis status ke manifest.json; layar diperbarui setelah berhasil. */
+  async function tandai(value: boolean) {
+    const ts = value ? nowIso() : null;
+    setBusy(value ? "Menyimpan status…" : "Membatalkan tanda…");
+    setMsg(null);
+    try {
+      await setPlatformStatus(r2, video.folder, active.state.platform, ts);
+      onPatch((v) => ({
+        ...v,
+        platforms: v.platforms.map((p) =>
+          p.platform === active.state.platform
+            ? { ...p, state: value ? "terjadwal" : v.kurang.includes(`caption:${p.platform}`) ? "kurang" : "siap", terjadwalPada: ts, url: value ? p.url : null }
+            : p,
+        ),
+      }));
+      setMsg({ kind: "ok", text: value ? `${PLATFORM_NAMES[active.key]} ditandai terjadwal.` : "Tanda terjadwal dibatalkan." });
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Status gagal disimpan.") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** URL video di platform: opsional, diisi setelah tayang. Dipakai Riwayat nanti untuk membuka videonya. */
+  async function simpanUrl(value: string) {
+    const next = value.trim() || null;
+    if (next === (active.state.url ?? null)) return;
+    setMsg(null);
+    try {
+      await setPlatformUrl(r2, video.folder, active.state.platform, next);
+      onPatch((v) => ({ ...v, platforms: v.platforms.map((p) => (p.platform === active.state.platform ? { ...p, url: next } : p)) }));
+      setMsg({ kind: "ok", text: next ? "URL video disimpan." : "URL video dihapus." });
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "URL gagal disimpan.") });
+    }
+  }
+
+  async function bukaVideo() {
+    if (!active.state.url) return;
+    try {
+      await openInAccountBrowser(account, active.state.url);
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Gagal membuka video.") });
+    }
+  }
+
+  /** Jam khusus video ini. Sama dengan jam bawaan akun = kembali ke bawaan (tidak ditulis). */
+  async function simpanJam(value: string) {
+    const current = active.state.jam ?? defaultTime ?? "";
+    if (value === current) return;
+    const toWrite = !value || value === defaultTime ? null : value;
+    setMsg(null);
+    try {
+      await setPlatformTime(r2, video.folder, active.state.platform, toWrite);
+      onPatch((v) => ({ ...v, platforms: v.platforms.map((p) => (p.platform === active.state.platform ? { ...p, jam: toWrite } : p)) }));
+      setMsg({ kind: "ok", text: toWrite ? `Jam ${showTime(toWrite)} disimpan untuk video ini.` : "Kembali ke jam bawaan akun." });
+    } catch (e) {
+      setMsg({ kind: "bad", text: errorText(e, "Jam gagal disimpan.") });
+    }
+  }
+
+  const chipClass = (key: PlatformKey) => {
+    const s = slots.find((x) => x.key === key)!;
+    const cls = video.kurang.includes(`caption:${s.state.platform}`) ? "problem" : s.state.state === "terjadwal" ? "done" : "ready";
+    return `tab chip ${cls} ${key === active.key ? "on" : ""}`;
+  };
+
+  return (
+    <div className="lk">
+      <header>
+        <h2 className="cond">Label Kirim</h2>
+        <span>
+          {video.accountId} · v{video.versi}
+        </span>
+      </header>
+      <div className="lk-body">
+        <div className="small">{video.folder}</div>
+        <h3 className="cond lt">{video.judul}</h3>
+
+        <div className="tabs">
+          {slots.map((s) => (
+            <button key={s.key} type="button" className={chipClass(s.key)} onClick={() => setTab(s.key)}>
+              {s.key}
+            </button>
+          ))}
+        </div>
+
+        <dl>
+          <dt>Tujuan</dt>
+          <dd>{PLATFORM_NAMES[active.key]}</dd>
+          <dt>Pengirim</dt>
+          <dd>{account?.name ?? video.accountId}</dd>
+          <dt>Tanggal</dt>
+          <dd>
+            {video.tanggalRilis ? `${shortDate(video.tanggalRilis)} ${fromIso(video.tanggalRilis).getFullYear()}` : "belum diberi tanggal"}{" "}
+            {renderDatePick(video.tanggalRilis ? "ubah" : "pilih tanggal", "linkbtn")}
+          </dd>
+          <dt>Jam</dt>
+          <dd>
+            <input
+              key={active.key + (active.state.jam ?? "")}
+              type="time"
+              className="timebox"
+              defaultValue={active.time ?? ""}
+              disabled={done}
+              onBlur={(e) => void simpanJam(e.target.value)}
+            />
+            <div className="hint">{active.state.jam ? "jam khusus video ini" : "jam bawaan akun"} · bisa diubah untuk video ini saja</div>
+          </dd>
+          {done && (
+            <>
+              <dt>URL video</dt>
+              <dd>
+                <div className="urlrow">
+                  <input
+                    key={active.key + (active.state.url ?? "")}
+                    className="urlbox"
+                    placeholder="tempel setelah tayang (opsional)"
+                    defaultValue={active.state.url ?? ""}
+                    spellCheck={false}
+                    onBlur={(e) => void simpanUrl(e.target.value)}
+                  />
+                  <button type="button" className="mini" disabled={!active.state.url} onClick={() => void bukaVideo()}>
+                    BUKA
+                  </button>
+                </div>
+              </dd>
+            </>
+          )}
+          <dt>Isi paket</dt>
+          <dd>
+            <div className={video.mp4 && !video.kurang.includes("mp4") ? "ok" : "bad"}>
+              {video.mp4 ? `${video.mp4.file} · ${MB(video.mp4.bytes)} MB` : "mp4 belum ada"}
+            </div>
+            <div className={video.kurang.includes("thumbnail") ? "bad" : "ok"}>thumbnail</div>
+            <div className={captionMissing ? "bad" : "ok"}>caption/{active.state.platform}.txt</div>
+          </dd>
+        </dl>
+
+        {yt ? (
+          <div className="yt-boxes">
+            <div className="box">
+              <span className="boxlabel">Judul · {yt.judul.length} / 100</span>
+              {yt.judul}
+            </div>
+            <div className="box">
+              <span className="boxlabel">Deskripsi · {yt.deskripsi.length} karakter</span>
+              {yt.deskripsi}
+            </div>
+          </div>
+        ) : (
+          <div className="box">
+            {caption.phase === "loading" && "memuat caption…"}
+            {caption.phase === "missing" && <span className="bad">caption belum ada di R2</span>}
+            {caption.phase === "error" && <span className="bad">{caption.message}</span>}
+            {caption.phase === "ok" && caption.text}
+            {caption.phase === "ok" && <span className="count">{caption.text.length} karakter</span>}
+          </div>
+        )}
+
+        <button type="button" className="big" disabled={Boolean(busy)} onClick={() => void unduh()}>
+          <b className="cond">{local ? "Unduh ulang video" : "Unduh video"}</b>
+          <small>{busy ?? (local ? "sudah ada di komputer; dicek SHA256, diunduh hanya kalau perlu" : "unduh dari R2 dan cek SHA256")}</small>
+        </button>
+
+        <div className="btnrow">
+          {yt ? (
+            <>
+              <button type="button" onClick={() => void copy(yt.judul, "Judul")}>
+                Salin judul
+              </button>
+              <button type="button" onClick={() => void copy(yt.deskripsi, "Deskripsi")}>
+                Salin deskripsi
+              </button>
+            </>
+          ) : (
+            <button type="button" disabled={caption.phase !== "ok"} onClick={() => void copy(captionText, "Caption")}>
+              Salin caption
+            </button>
+          )}
+        </div>
+        <div className="btnrow">
+          <button type="button" disabled={!local} onClick={() => void bukaFolder()}>
+            Buka folder unduhan
+          </button>
+          <button type="button" disabled={!local} onClick={() => local && void copy(local.dir, "Path folder")}>
+            Salin path folder
+          </button>
+        </div>
+        <div className="btnrow">
+          <button type="button" onClick={() => void bukaHalaman()}>
+            Buka halaman unggah {active.key}
+          </button>
+        </div>
+
+        {local && (
+          <div className="cleanup">
+            {confirmDelete ? (
+              <>
+                <span>Hapus {MB(local.bytes)} MB dari komputer?</span>
+                <button type="button" className="mini danger" onClick={() => void hapusUnduhan()}>
+                  YA, HAPUS
+                </button>
+                <button type="button" className="mini ghost" onClick={() => setConfirmDelete(false)}>
+                  BATAL
+                </button>
+              </>
+            ) : (
+              <button type="button" className="linkbtn" onClick={() => setConfirmDelete(true)}>
+                Hapus unduhan video ini ({MB(local.bytes)} MB di komputer)
+              </button>
+            )}
+          </div>
+        )}
+
+        <button type="button" className={`mark ${done ? "undo" : ""}`} disabled={Boolean(busy)} onClick={() => void tandai(!done)}>
+          <b className="cond">{done ? "Batalkan tanda terjadwal" : "Tandai terjadwal"}</b>
+        </button>
+
+        {msg && <div className={`lk-msg ${msg.kind}`}>{msg.text}</div>}
+
+        <p className="soon">
+          Label lain video ini: {slots.filter((s) => s.key !== active.key).map((s) => `${s.key} (${s.state.state === "terjadwal" ? "sudah" : "belum"})`).join(", ") || "tidak ada"}.
+          Status disimpan di manifest.json di R2. Video diunduh ke folder unduhan yang diatur di Pengaturan.
+        </p>
+      </div>
+    </div>
+  );
+}

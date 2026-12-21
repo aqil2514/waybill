@@ -1,0 +1,30 @@
+mod browser;
+mod manifest;
+mod prepare;
+mod r2;
+mod scan;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            r2::test_r2_connection,
+            scan::scan_videos,
+            manifest::set_release_date,
+            manifest::set_platform_status,
+            manifest::set_platform_time,
+            manifest::set_platform_url,
+            prepare::prepare_package,
+            prepare::read_caption,
+            prepare::local_status,
+            prepare::delete_download,
+            browser::list_browsers,
+            browser::open_in_browser
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

@@ -1,0 +1,96 @@
+name: Rilis
+
+# Membangun pemasang Waybill untuk Windows dan membuat draf rilis di GitHub.
+# Cara memakai: ubah nomor versi (lihat README), lalu dorong tag, misalnya:
+#   git tag v0.1.0 && git push origin v0.1.0
+# Rilis dibuat sebagai DRAF: periksa dulu, lalu tekan "Publish release" kalau sudah sesuai.
+# Pembaruan otomatis di aplikasi baru melihat rilis setelah dipublikasikan (draf tidak terlihat).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pastikan nomor versi cocok dengan tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./apps/tauri/src-tauri/tauri.conf.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME tidak sama dengan versi di tauri.conf.json (v$VERSION). Samakan dulu."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/tauri/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/tauri/src-tauri -> target
+
+      - name: Pasang dependensi frontend
+        run: npm ci
+        working-directory: apps/tauri
+
+      - name: Bangun dan buat draf rilis
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Kunci penandatangan pembaruan otomatis (rahasia repo, lihat README). Tanpa ini, build gagal.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          projectPath: apps/tauri
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: Waybill __VERSION__
+          releaseDraft: true
+          prerelease: false
+          releaseBody: |
+            ## Waybill __VERSION__
+
+            Waybill membantu Anda menyiapkan unggahan video ke **YouTube Shorts, Instagram Reels, TikTok, dan Facebook** untuk beberapa akun sekaligus. Aplikasi ini menunjukkan jadwal video minggu ini, mengunduh videonya, menyalin captionnya, dan membukakan halaman unggah di akun yang benar. Anda tinggal menempel dan menekan tombol jadwalkan di platform.
+
+            ### Cara memasang (Windows 10 atau 11)
+
+            1. Gulir ke bagian **Assets** di bawah, lalu unduh file yang namanya berakhiran **`-setup.exe`**.
+            2. Klik dua kali file itu untuk memasang.
+            3. Kalau muncul layar biru **"Windows melindungi PC Anda"**, klik **"Informasi lebih lanjut"**, lalu **"Tetap jalankan"**. Layar ini muncul karena aplikasi belum memiliki tanda tangan digital berbayar. Ini bukan tanda ada masalah.
+            4. Setelah selesai, buka **Waybill** dari menu Start.
+
+            ### Sebelum dipakai pertama kali
+
+            Buka halaman **Pengaturan**, lalu isi:
+
+            - **Penyimpanan video:** alamat, nama bucket, dan kunci akses penyimpanan video Anda, lalu tekan **Tes koneksi**.
+            - **Akun:** nama akun, platform yang dipakai, dan jam tayang yang biasa Anda pakai.
+            - **Browser:** pilih browser dan profil untuk tiap akun, supaya halaman unggah terbuka di akun yang sudah login.
+
+            Semua isian ini **hanya tersimpan di komputer Anda**. Tidak ada yang dikirim ke pihak lain, dan kunci tidak ikut tersimpan di GitHub.
+
+            ### Yang bisa dilakukan
+
+            - Melihat video per akun dan per tanggal dalam kalender mingguan.
+            - Memilih tanggal dan jam tayang untuk video yang belum dijadwalkan.
+            - Mengunduh video dan memastikan berkasnya utuh dan tidak rusak.
+            - Menyalin judul, deskripsi, atau caption, lalu membuka halaman unggah platform di akun yang tepat.
+            - Menandai video yang sudah dijadwalkan, dan menyimpan alamat videonya setelah tayang.
+            - Melihat riwayat penjadwalan dan video yang terlewat belum dijadwalkan.
+
+            ### Perlu diketahui
+
+            - Waybill **tidak mengunggah video sendiri**. Anda tetap menempel caption dan menekan tombol jadwalkan di tiap platform.
+            - Video diunduh ke folder **Unduhan\Waybill**. Lokasinya bisa diubah di Pengaturan, dan berkas bisa dihapus lewat tombol di aplikasi kalau ruang penyimpanan mulai penuh.
+            - Waybill memeriksa versi baru sendiri setiap dibuka. Kalau ada, muncul pita kuning di bagian atas dengan tombol **Perbarui sekarang**. Pengaturan Anda tetap tersimpan. Anda juga bisa memeriksanya sendiri di **Pengaturan > Pembaruan**.
+            - Ada masalah atau saran? Tulis di tab **Issues** pada halaman GitHub ini.
