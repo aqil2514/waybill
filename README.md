@@ -54,9 +54,10 @@ Pemasang Windows dibangun otomatis oleh GitHub Actions ([.github/workflows/relea
 **Tiap rilis:**
 
 1. Naikkan nomor versi dengan nilai yang sama di tiga tempat: `apps/tauri/src-tauri/tauri.conf.json`, `apps/tauri/src-tauri/Cargo.toml`, dan `apps/tauri/package.json`.
-2. Buat tag yang cocok dan dorong: `git tag v0.1.0 && git push origin v0.1.0`.
-3. Tunggu workflow **Rilis** selesai, lalu buka halaman Releases. Rilis dibuat sebagai **draf**: periksa isinya, lalu tekan **Publish release**. Pembaruan otomatis baru terlihat oleh aplikasi setelah rilis dipublikasikan.
+2. Tulis catatan rilis untuk pengguna di `docs/release/v<versi>.md` (contoh: [v0.1.1.md](docs/release/v0.1.1.md)). Bagian di atas garis `---` yang masuk ke halaman rilis; bagian di bawahnya catatan pengelola.
+3. Buat tag yang cocok dan dorong: `git tag v0.1.1 && git push origin v0.1.1`.
+4. Tunggu workflow **Rilis** selesai, lalu buka halaman Releases. Rilis dibuat sebagai **draf**: periksa isinya, lalu tekan **Publish release**. Pembaruan otomatis baru terlihat oleh aplikasi setelah rilis dipublikasikan.
 
-Isi catatan rilis (bahasa awam, cara memasang, peringatan Windows) ada di `releaseBody` pada `release.yml`; ubah di sana kalau ada fitur baru. Pemasangnya belum ditandatangani secara digital oleh sertifikat Windows, jadi Windows menampilkan peringatan "Windows melindungi PC Anda" yang dijelaskan di catatan rilis. Itu terpisah dari kunci pembaruan di atas.
+Halaman rilis disusun otomatis oleh `release.yml` dari catatan versi itu (`docs/release/v<versi>.md`) ditambah panduan umum di [docs/release/pemasangan.md](docs/release/pemasangan.md) (cara memasang, peringatan Windows, pembaruan); ubah salah satunya kalau ada yang berubah. Pemasangnya belum ditandatangani secara digital oleh sertifikat Windows, jadi Windows menampilkan peringatan "Windows melindungi PC Anda" yang dijelaskan di catatan rilis. Itu terpisah dari kunci pembaruan di atas.
 
 **Membangun pemasang di komputer sendiri** (`npm run build`) kini juga butuh kunci privat: set variabel lingkungan `TAURI_SIGNING_PRIVATE_KEY` ke isi `internal/updater/waybill.key` sebelum menjalankannya. `npm run dev` tidak membutuhkannya.

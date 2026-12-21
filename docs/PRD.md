@@ -62,7 +62,7 @@ Satu siklus mingguan berjalan dari thread Claude sampai status terjadwal, dan Aq
 | F12 | Riwayat: video yang sudah ditandai terjadwal, dikelompokkan per hari penandaan dengan filter akun, platform, dan periode; status akan tayang, sudah tayang, atau lewat tanggal; tombol buka video dari URL di manifest; panel perlu perhatian, per akun, dan pemakaian R2. Sesuai mockup `b-riwayat-laptop.png`. Analisis performa (views, like) belum | Sebaiknya (selesai dibangun 21 Des, menunggu uji coba Aqil; analisis ditunda) |
 | F13 | Ekspor jadwal minggu ini (teks atau gambar) untuk dicek ulang | Nanti (belum dikerjakan) |
 | F14 | Hapus MP4 video yang sudah terjadwal lebih dari N hari agar muat di kuota gratis R2 (manifest, caption, dan URL tetap). Meter pemakaian dan hitungan kandidat sudah tampil di Riwayat; tombol hapus masih nonaktif | Sebaiknya (belum dikerjakan; lihat Fase berikutnya) |
-| F15 | Pembaruan otomatis: Waybill memeriksa rilis terbaru di GitHub saat dibuka dan menampilkan pita "versi baru tersedia"; pemasangan hanya setelah Aqil menekan tombol, dan pembaruan harus bertanda tangan kunci kita. Bisa diperiksa manual di Pengaturan. Pemasang dibangun oleh GitHub Actions | Wajib (selesai dibangun 21 Des; belum teruji karena belum ada rilis) |
+| F15 | Pembaruan otomatis: Waybill memeriksa rilis terbaru di GitHub saat dibuka dan menampilkan pita "versi baru tersedia"; pemasangan hanya setelah Aqil menekan tombol, dan pembaruan harus bertanda tangan kunci kita. Bisa diperiksa manual di Pengaturan. Pemasang dibangun oleh GitHub Actions | Wajib (selesai dibangun dan teruji 21 Des: aplikasi 0.1.0 menawarkan dan memasang 0.1.1) |
 
 ## Kebutuhan non-fungsional
 
