@@ -4,6 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 
 import { appVersion, checkForUpdate, installUpdate, updateError, type Update } from "../lib/updater";
 import LogKirim from "../components/LogKirim";
+import {
+  FB_APP_ID,
+  FB_APP_SECRET,
+  FB_CONFIG_ID,
+  checkFacebook,
+  connectFacebook,
+  disconnectFacebook,
+  fbStatusText,
+  type FbPage,
+  type FbStatus,
+} from "../lib/facebook";
 import { listBrowsers, openUploadPage, type BrowserInfo } from "../lib/browser";
 import {
   GOOGLE_CLIENT_ID,
@@ -181,6 +192,90 @@ export default function Pengaturan() {
       setYtFor(account.id, { sibuk: false, status: { state: "belum", channel: null, pesan: null } });
     } catch (err) {
       setYtFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal memutuskan." });
+    }
+  };
+
+  // Facebook (Halaman): kredensial aplikasi Meta dan Halaman per akun.
+  const [fbAppId, setFbAppId] = useState("");
+  const [fbConfigId, setFbConfigId] = useState("");
+  const [fbSecret, setFbSecret] = useState("");
+  const [fbSecretSaved, setFbSecretSaved] = useState(false);
+  const [fbPesan, setFbPesan] = useState<{ teks: string; galat: boolean } | null>(null);
+  const [fb, setFb] = useState<Record<string, { sibuk: boolean; status?: FbStatus; pesan?: string; pilihan?: FbPage[] }>>({});
+
+  const setFbFor = (id: string, patch: { sibuk?: boolean; status?: FbStatus; pesan?: string; pilihan?: FbPage[] | null }) =>
+    setFb((m) => {
+      const { pilihan, ...rest } = patch;
+      const prev = m[id] ?? { sibuk: false };
+      return { ...m, [id]: { ...prev, ...rest, sibuk: patch.sibuk ?? false, pilihan: pilihan === null ? undefined : (pilihan ?? prev.pilihan) } };
+    });
+
+  const periksaFb = (id: string, pageId: string) => {
+    setFbFor(id, { sibuk: true, pesan: undefined });
+    checkFacebook(pageId)
+      .then((status) => setFbFor(id, { sibuk: false, status }))
+      .catch(() => setFbFor(id, { sibuk: false }));
+  };
+
+  useEffect(() => {
+    invoke<string | null>("secret_get", { name: FB_APP_ID })
+      .then((v) => setFbAppId(v ?? ""))
+      .catch(() => {});
+    invoke<string | null>("secret_get", { name: FB_CONFIG_ID })
+      .then((v) => setFbConfigId(v ?? ""))
+      .catch(() => {});
+    invoke<boolean>("secret_has", { name: FB_APP_SECRET })
+      .then(setFbSecretSaved)
+      .catch(() => {});
+    saved.accounts.filter((a) => a.fbPageId).forEach((a) => periksaFb(a.id, a.fbPageId as string));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const simpanFacebook = async () => {
+    setFbPesan(null);
+    try {
+      if (fbAppId.trim()) await invoke("secret_set", { name: FB_APP_ID, value: fbAppId.trim() });
+      if (fbConfigId.trim()) await invoke("secret_set", { name: FB_CONFIG_ID, value: fbConfigId.trim() });
+      if (fbSecret.trim()) {
+        await invoke("secret_set", { name: FB_APP_SECRET, value: fbSecret.trim() });
+        setFbSecretSaved(true);
+        setFbSecret("");
+      }
+      setFbPesan({ teks: "Tersimpan di Windows Credential Manager.", galat: false });
+    } catch (err) {
+      setFbPesan({ teks: typeof err === "string" ? err : "Gagal menyimpan. Penyimpanan aman hanya ada di jendela aplikasi.", galat: true });
+    }
+  };
+
+  const pilihHalamanFb = (account: Account, page: FbPage) => {
+    updateAccount(account.id, { fbPageId: page.id, fbPageName: page.name });
+    setFbFor(account.id, { sibuk: false, pilihan: null, pesan: `Halaman ${page.name} dipilih. Tekan Simpan di bawah untuk menyimpan pilihan ini.` });
+    periksaFb(account.id, page.id);
+  };
+
+  const sambungkanFb = async (account: Account) => {
+    setFbFor(account.id, { sibuk: true, pesan: "Menunggu login di browser...", pilihan: null });
+    try {
+      const pages = await connectFacebook(account);
+      if (pages.length === 1) {
+        pilihHalamanFb(account, pages[0]);
+      } else {
+        setFbFor(account.id, { sibuk: false, pilihan: pages, pesan: "Pilih Halaman untuk akun ini." });
+      }
+    } catch (err) {
+      setFbFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal menyambungkan." });
+    }
+  };
+
+  const putuskanFb = async (account: Account) => {
+    if (!account.fbPageId) return;
+    setFbFor(account.id, { sibuk: true, pesan: undefined });
+    try {
+      await disconnectFacebook(account.id, account.fbPageId);
+      updateAccount(account.id, { fbPageId: undefined, fbPageName: undefined });
+      setFbFor(account.id, { sibuk: false, status: { state: "belum", pageName: null, pesan: null }, pilihan: null, pesan: "Token Halaman dihapus dari komputer ini. Tekan Simpan. Untuk mencabut izin di Facebook: Pengaturan, Integrasi bisnis." });
+    } catch (err) {
+      setFbFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal memutuskan." });
     }
   };
 
@@ -468,6 +563,52 @@ export default function Pengaturan() {
         </div>
       </section>
 
+      {/* Facebook (Halaman): kredensial aplikasi Meta untuk kirim Reels terjadwal */}
+      <section className="label">
+        <div className="label-top">
+          <h2 className="cond">Facebook (Halaman)</h2>
+          <small>Reels</small>
+        </div>
+        <div className="label-body">
+          <div className="field">
+            <label htmlFor="fb-appid">ID Aplikasi</label>
+            <div className="input">
+              <input id="fb-appid" value={fbAppId} onChange={(e) => setFbAppId(e.target.value.trim())} placeholder="angka dari Meta for Developers" spellCheck={false} autoComplete="off" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="fb-config">ID Konfigurasi</label>
+            <div className="input">
+              <input id="fb-config" value={fbConfigId} onChange={(e) => setFbConfigId(e.target.value.trim())} placeholder="dari Facebook Login for Business, Konfigurasi" spellCheck={false} autoComplete="off" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="fb-secret">Kunci rahasia aplikasi</label>
+            <div className="input">
+              <input
+                id="fb-secret"
+                type="password"
+                value={fbSecret}
+                onChange={(e) => setFbSecret(e.target.value.trim())}
+                placeholder={fbSecretSaved ? "tersimpan di Windows Credential Manager (ketik untuk mengganti)" : ""}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+            <div className="hint">
+              Dari Meta for Developers: aplikasi Anda, Pengaturan aplikasi, Dasar. Aplikasi harus tetap berstatus Belum diterbitkan (mode pengembangan). Disimpan di Windows
+              Credential Manager, tidak di berkas pengaturan. Hanya Halaman, bukan profil pribadi, yang bisa dikirimi lewat API.
+            </div>
+          </div>
+          <div className="dir-actions">
+            <button type="button" className="mini" onClick={() => void simpanFacebook()} disabled={!fbAppId.trim() && !fbSecret.trim() && !fbConfigId.trim()}>
+              SIMPAN KREDENSIAL
+            </button>
+          </div>
+          {fbPesan && <div className={fbPesan.galat ? "hint err" : "hint"}>{fbPesan.teks}</div>}
+        </div>
+      </section>
+
       {/* Alamat halaman unggah per platform (dibuka tombol Siapkan unggah) */}
       <section className="label">
         <div className="label-top">
@@ -734,6 +875,60 @@ export default function Pengaturan() {
                     </label>
                   </div>
                   <span className="hint">Bawaan dialog Kirim ke YouTube; bisa diubah per video.</span>
+                </div>
+              )}
+
+              {"FB" in account.platforms && (
+                <div className="browser-row">
+                  <label>Halaman Facebook</label>
+                  <div className="browser-pick">
+                    <span className="yt-state">
+                      {fb[account.id]?.sibuk && !fb[account.id]?.status
+                        ? "Memeriksa..."
+                        : account.fbPageId
+                          ? fb[account.id]?.status
+                            ? fb[account.id].status!.state === "tersambung"
+                              ? fbStatusText(fb[account.id].status!)
+                              : `${account.fbPageName ?? "Halaman"}: ${fbStatusText(fb[account.id].status!)}`
+                            : (account.fbPageName ?? "Halaman dipilih")
+                          : "Belum ada Halaman dipilih"}
+                    </span>
+                    <button type="button" className="mini" disabled={fb[account.id]?.sibuk} onClick={() => void sambungkanFb(account)}>
+                      {account.fbPageId ? "SAMBUNGKAN ULANG" : "SAMBUNGKAN"}
+                    </button>
+                    {account.fbPageId && (
+                      <button type="button" className="mini ghost" disabled={fb[account.id]?.sibuk} onClick={() => void putuskanFb(account)}>
+                        PUTUSKAN
+                      </button>
+                    )}
+                  </div>
+                  {fb[account.id]?.pilihan && (
+                    <div className="browser-pick">
+                      <select
+                        aria-label="Pilih Halaman Facebook"
+                        defaultValue=""
+                        onChange={(e) => {
+                          const page = fb[account.id]?.pilihan?.find((p) => p.id === e.target.value);
+                          if (page) pilihHalamanFb(account, page);
+                        }}
+                      >
+                        <option value="" disabled>
+                          Pilih Halaman untuk akun ini
+                        </option>
+                        {fb[account.id]!.pilihan!.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {fb[account.id]?.pesan && <span className="hint">{fb[account.id].pesan}</span>}
+                  {!account.fbPageId && (
+                    <span className="hint">
+                      Akun dengan profil Facebook pribadi tidak bisa lewat API; biarkan kosong dan unggah lewat browser. Di dialog login, centang Halaman yang akan dipakai.
+                    </span>
+                  )}
                 </div>
               )}
 

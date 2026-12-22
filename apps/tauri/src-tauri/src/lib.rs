@@ -1,4 +1,5 @@
 mod browser;
+mod facebook;
 mod manifest;
 mod prepare;
 mod r2;
@@ -36,6 +37,10 @@ pub fn run() {
             youtube::youtube_check,
             youtube::youtube_disconnect,
             youtube_send::youtube_send,
+            facebook::facebook_connect,
+            facebook::facebook_check,
+            facebook::facebook_disconnect,
+            facebook::facebook_send,
             sendlog::sendlog_baca,
             sendlog::sendlog_buka_folder,
             sendlog::sendlog_hapus

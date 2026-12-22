@@ -83,7 +83,7 @@ pub struct SendResult {
     pub peringatan: Vec<String>,
 }
 
-fn tell(channel: &Channel<Progress>, tahap: &'static str, persen: Option<u8>, pesan: Option<String>) {
+pub(crate) fn tell(channel: &Channel<Progress>, tahap: &'static str, persen: Option<u8>, pesan: Option<String>) {
     let _ = channel.send(Progress { tahap, persen, pesan });
 }
 
@@ -162,7 +162,7 @@ pub fn check_future(epoch: i64, now: i64) -> Result<(), String> {
     }
 }
 
-fn now_epoch() -> i64 {
+pub(crate) fn now_epoch() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 

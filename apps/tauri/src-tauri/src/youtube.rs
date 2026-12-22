@@ -22,7 +22,7 @@ const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const CHANNELS_URL: &str = "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true";
 /// `youtube.upload` untuk mengunggah; `youtube.readonly` untuk membaca nama channel dan status pemrosesan.
 const SCOPES: &str = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
-const WAIT_FOR_LOGIN: Duration = Duration::from_secs(300);
+pub(crate) const WAIT_FOR_LOGIN: Duration = Duration::from_secs(300);
 
 pub const GOOGLE_CLIENT_ID: &str = "google-client-id";
 pub const GOOGLE_CLIENT_SECRET: &str = "google-client-secret";
@@ -55,7 +55,7 @@ fn base64url(data: &[u8]) -> String {
     out
 }
 
-fn random_token(bytes: usize) -> Result<String, String> {
+pub(crate) fn random_token(bytes: usize) -> Result<String, String> {
     let mut buf = vec![0u8; bytes];
     getrandom::fill(&mut buf).map_err(|e| format!("Gagal membuat angka acak: {e}"))?;
     Ok(base64url(&buf))
@@ -86,7 +86,7 @@ fn build_auth_url(client_id: &str, redirect: &str, challenge: &str, state: &str)
 
 /// Membaca permintaan HTTP yang masuk ke alamat balik.
 /// `None` = bukan balasan login (misalnya permintaan favicon), diabaikan.
-fn parse_callback(request: &str, expected_state: &str) -> Option<Result<String, String>> {
+pub(crate) fn parse_callback(request: &str, expected_state: &str) -> Option<Result<String, String>> {
     let target = request.lines().next()?.split_whitespace().nth(1)?;
     let url = Url::parse("http://127.0.0.1").ok()?.join(target).ok()?;
     let mut code = None;
@@ -234,8 +234,8 @@ async fn channel_title(client: &reqwest::Client, access_token: &str) -> Result<S
 
 #[derive(Deserialize)]
 pub struct BrowserArg {
-    kind: String,
-    profile: String,
+    pub(crate) kind: String,
+    pub(crate) profile: String,
 }
 
 #[derive(Serialize)]
@@ -251,9 +251,9 @@ fn status(state: &str, channel: Option<String>, pesan: Option<String>) -> Youtub
     YoutubeStatus { state: state.into(), channel, pesan }
 }
 
-const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Waybill</title><body style=\"font-family:sans-serif;padding:2em\"><h3>Selesai.</h3><p>Anda boleh menutup tab ini dan kembali ke Waybill.</p></body>";
+pub(crate) const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Waybill</title><body style=\"font-family:sans-serif;padding:2em\"><h3>Selesai.</h3><p>Anda boleh menutup tab ini dan kembali ke Waybill.</p></body>";
 
-async fn respond(socket: &mut tokio::net::TcpStream, code: &str, body: &str) {
+pub(crate) async fn respond(socket: &mut tokio::net::TcpStream, code: &str, body: &str) {
     let msg = format!(
         "HTTP/1.1 {code}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()

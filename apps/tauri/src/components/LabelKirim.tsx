@@ -22,7 +22,9 @@ import {
 } from "../lib/kirim";
 import type { VideoItem } from "../lib/scan";
 import { loadDownloadDir, loadUploadUrls, PLATFORM_NAMES, type Account, type PlatformKey, type R2Config } from "../lib/settings";
+import { checkFacebook, fbScheduleProblem, fbStatusText, type FbStatus } from "../lib/facebook";
 import { checkYoutube, scheduleProblem, statusText, type YoutubeStatus } from "../lib/youtube";
+import KirimFacebookDialog, { type FbSentInfo } from "./KirimFacebookDialog";
 import KirimYoutubeDialog, { type SentInfo } from "./KirimYoutubeDialog";
 
 interface Props {
@@ -56,6 +58,8 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
   const [msg, setMsg] = useState<Msg>(null);
   const [kirimOpen, setKirimOpen] = useState(false);
   const [ytConn, setYtConn] = useState<YoutubeStatus | null>(null);
+  const [fbOpen, setFbOpen] = useState(false);
+  const [fbConn, setFbConn] = useState<FbStatus | null>(null);
 
   const platform = active?.state.platform;
   const captionMissing = platform ? video.kurang.includes(`caption:${platform}`) : false;
@@ -98,6 +102,21 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
     };
   }, [ytTab, video.accountId]);
 
+  // Halaman tujuan untuk tombol Kirim dan jadwalkan Facebook (hanya tab FB yang belum terjadwal, akun dengan Halaman terpilih).
+  const fbPageId = account?.fbPageId;
+  const fbTab = active?.key === "FB" && active.state.state !== "terjadwal" && Boolean(fbPageId);
+  useEffect(() => {
+    if (!fbTab || !fbPageId) return;
+    let cancelled = false;
+    setFbConn(null);
+    checkFacebook(fbPageId)
+      .then((s) => !cancelled && setFbConn(s))
+      .catch(() => !cancelled && setFbConn({ state: "galat", pageName: null, pesan: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [fbTab, fbPageId]);
+
   if (!active) {
     return <p className="soon">Akun ini belum punya platform aktif untuk video ini.</p>;
   }
@@ -116,6 +135,17 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           : video.kurang.includes("caption:youtube-shorts")
             ? "caption YouTube belum ada"
             : scheduleProblem(video.tanggalRilis, active.time);
+
+  const fbBlocker =
+    !video.mp4 || video.kurang.includes("mp4")
+      ? "MP4 belum ada di R2"
+      : !video.tanggalRilis
+        ? "beri tanggal dulu"
+        : !active.time
+          ? "isi jam rilis dulu"
+          : video.kurang.includes("caption:facebook") || caption.phase !== "ok"
+            ? "caption Facebook belum ada"
+            : fbScheduleProblem(video.tanggalRilis, active.time);
 
   async function copy(text: string, what: string) {
     try {
@@ -234,7 +264,7 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
   }
 
   /** F18: unggahan lewat API berhasil dan manifest sudah ditulis; samakan tampilan tanpa memindai ulang. */
-  function setelahKirim(info: SentInfo) {
+  function setelahKirim(info: SentInfo | FbSentInfo, tujuan = "YouTube") {
     const pf = active.state.platform;
     onPatch((v) => ({
       ...v,
@@ -253,7 +283,7 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           : p,
       ),
     }));
-    setMsg({ kind: "ok", text: "Video diunggah dan dijadwalkan di YouTube." });
+    setMsg({ kind: "ok", text: `Video diunggah dan dijadwalkan di ${tujuan}.` });
   }
 
   const chipClass = (key: PlatformKey) => {
@@ -371,6 +401,23 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           </>
         )}
 
+        {fbTab && (
+          <button type="button" className="big send" disabled={Boolean(busy) || Boolean(fbBlocker) || fbConn?.state !== "tersambung"} onClick={() => setFbOpen(true)}>
+            <b className="cond">Kirim dan jadwalkan</b>
+            <small>
+              {fbBlocker ??
+                (fbConn?.state === "tersambung"
+                  ? `Kirim ke ${fbConn.pageName ?? account?.fbPageName ?? "Facebook"} · tayang ${shortDate(video.tanggalRilis as string)} ${showTime(active.time)}`
+                  : fbConn === null
+                    ? "memeriksa sambungan Halaman…"
+                    : `${fbStatusText(fbConn)}; sambungkan di Pengaturan`)}
+            </small>
+          </button>
+        )}
+        {active.key === "FB" && !done && !fbPageId && (
+          <p className="soon">Belum ada Halaman Facebook yang dipilih untuk akun ini di Pengaturan, jadi unggah lewat browser seperti biasa (akun pribadi tidak bisa lewat API).</p>
+        )}
+
         <button type="button" className="big" disabled={Boolean(busy)} onClick={() => void unduh()}>
           <b className="cond">{local ? "Unduh ulang video" : "Unduh video"}</b>
           <small>{busy ?? (local ? "sudah ada di komputer; dicek SHA256, diunduh hanya kalau perlu" : "unduh dari R2 dan cek SHA256")}</small>
@@ -433,7 +480,7 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
         {done && active.state.via === "api" && (
           <p className="soon">
             Dijadwalkan lewat API (ID {active.state.videoId}). Membatalkan tanda hanya menghapus catatan di Waybill; video tetap
-            terjadwal di YouTube sampai Anda mengubah atau menghapusnya di YouTube Studio.
+            terjadwal di {active.key === "FB" ? "Facebook sampai Anda mengubah atau menghapusnya di Meta Business Suite" : "YouTube sampai Anda mengubah atau menghapusnya di YouTube Studio"}.
           </p>
         )}
 
@@ -449,6 +496,19 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
             defaultJam={defaultTime}
             onClose={() => setKirimOpen(false)}
             onSent={setelahKirim}
+          />
+        )}
+
+        {fbOpen && account && (
+          <KirimFacebookDialog
+            video={video}
+            account={account}
+            r2={r2}
+            caption={captionText}
+            initialJam={active.time ?? ""}
+            defaultJam={defaultTime}
+            onClose={() => setFbOpen(false)}
+            onSent={(info) => setelahKirim(info, "Facebook")}
           />
         )}
 

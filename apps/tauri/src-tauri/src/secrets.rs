@@ -75,7 +75,14 @@ pub fn delete(name: &str) -> Result<(), String> {
 /// Rahasia yang boleh ditulis, dibaca, dan dihapus dari tampilan (isian di Pengaturan).
 /// Token akses akun (yt-refresh-*) sengaja tidak termasuk: hanya Rust yang menyentuhnya.
 fn frontend_allowed(name: &str) -> Result<(), String> {
-    const ALLOWED: [&str; 3] = [R2_SECRET_ACCESS_KEY, "google-client-id", "google-client-secret"];
+    const ALLOWED: [&str; 6] = [
+        R2_SECRET_ACCESS_KEY,
+        "google-client-id",
+        "google-client-secret",
+        "facebook-app-id",
+        "facebook-app-secret",
+        "facebook-config-id",
+    ];
     if ALLOWED.contains(&name) {
         Ok(())
     } else {
