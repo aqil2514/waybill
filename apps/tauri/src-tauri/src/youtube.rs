@@ -14,6 +14,7 @@ use tokio::net::TcpListener;
 use url::Url;
 
 use crate::secrets;
+use crate::sendlog::{self, Entry};
 
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -265,6 +266,19 @@ async fn respond(socket: &mut tokio::net::TcpStream, code: &str, body: &str) {
 /// Kalau `browser` diisi, halaman login dibuka di profil browser akun itu (sudah login ke Google yang benar).
 #[tauri::command]
 pub async fn youtube_connect(app: AppHandle, account_id: String, browser: Option<BrowserArg>) -> Result<YoutubeStatus, String> {
+    let hasil = connect(&app, &account_id, browser).await;
+    // Log kirim (F23): hanya hasilnya. Nama channel boleh dicatat; token tidak pernah lewat sini.
+    let entri = Entry::baru(&account_id, "youtube", "sambung", "ok");
+    match &hasil {
+        Ok(st) if st.state == "tersambung" => sendlog::catat(&app, entri.pesan(&format!("Tersambung ke {}", st.channel.as_deref().unwrap_or("channel")))),
+        Ok(st) => sendlog::catat(&app, Entry { hasil: "gagal".into(), ..entri }.pesan(st.pesan.as_deref().unwrap_or(&st.state))),
+        Err(e) => sendlog::catat(&app, Entry { hasil: "gagal".into(), ..entri }.pesan(e)),
+    }
+    hasil
+}
+
+async fn connect(app: &AppHandle, account_id: &str, browser: Option<BrowserArg>) -> Result<YoutubeStatus, String> {
+    let account_id = account_id.to_string();
     let token_key = token_name(&account_id)?;
     let (client_id, client_secret) = google_credentials()?;
 
@@ -355,7 +369,17 @@ pub async fn youtube_check(account_id: String) -> Result<YoutubeStatus, String> 
 
 /// Mencabut izin di Google (sebisanya) lalu menghapus token dari Credential Manager.
 #[tauri::command]
-pub async fn youtube_disconnect(account_id: String) -> Result<(), String> {
+pub async fn youtube_disconnect(app: AppHandle, account_id: String) -> Result<(), String> {
+    let hasil = disconnect(&account_id).await;
+    let entri = Entry::baru(&account_id, "youtube", "putus", "ok");
+    match &hasil {
+        Ok(()) => sendlog::catat(&app, entri),
+        Err(e) => sendlog::catat(&app, Entry { hasil: "gagal".into(), ..entri }.pesan(e)),
+    }
+    hasil
+}
+
+async fn disconnect(account_id: &str) -> Result<(), String> {
     let token_key = token_name(&account_id)?;
     if let Some(refresh) = secrets::read(&token_key)? {
         if let Ok(client) = http() {

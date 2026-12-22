@@ -18,6 +18,7 @@ use crate::manifest;
 use crate::prepare::{self, Mp4Input};
 use crate::r2::{R2Client, R2Config};
 use crate::scan::valid_date;
+use crate::sendlog::{self, Entry};
 use crate::youtube;
 
 const UPLOAD_URL: &str = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status";
@@ -422,9 +423,31 @@ async fn write_manifest(req: &SendRequest, video_id: &str, url: &str) -> Result<
     client.put_text(&key, updated, "application/json").await
 }
 
+/// Pembungkus: mencatat mulai, selesai, atau gagal (beserta tahap terakhir) ke log kirim (F23).
 #[tauri::command]
 pub async fn youtube_send(app: AppHandle, request: SendRequest, on_progress: Channel<Progress>) -> Result<SendResult, String> {
     let req = request;
+    let akun = req.account_id.clone();
+    let folder = req.folder.clone();
+    sendlog::catat(&app, Entry::baru(&akun, PLATFORM, "mulai", "ok").folder(&folder));
+
+    let mut tahap: &'static str = "validasi";
+    let hasil = kirim(&app, &req, &on_progress, &mut tahap).await;
+    match &hasil {
+        Ok(r) => {
+            let (status, pesan) = if r.peringatan.is_empty() {
+                ("ok", String::new())
+            } else {
+                ("peringatan", r.peringatan.join(" | "))
+            };
+            sendlog::catat(&app, Entry::baru(&akun, PLATFORM, "selesai", status).folder(&folder).video_id(&r.video_id).pesan(&pesan));
+        }
+        Err(e) => sendlog::catat(&app, Entry::baru(&akun, PLATFORM, "gagal", "gagal").tahap(tahap).folder(&folder).pesan(e)),
+    }
+    hasil
+}
+
+async fn kirim(app: &AppHandle, req: &SendRequest, on_progress: &Channel<Progress>, tahap: &mut &'static str) -> Result<SendResult, String> {
     validate_text(&req.title, &req.description)?;
     validate_category(&req.category_id)?;
     if req.terjadwal_pada.trim().is_empty() {
@@ -435,12 +458,14 @@ pub async fn youtube_send(app: AppHandle, request: SendRequest, on_progress: Cha
     let publish_at = publish_at(&req.tanggal, &req.jam)?;
 
     // 1. Siapkan MP4 (dan thumbnail dari R2 kalau tidak ada pilihan lokal).
+    *tahap = "mengunduh";
     tell(&on_progress, "mengunduh", None, Some("Mengunduh dan memeriksa video".into()));
     let remote_thumb = if req.thumbnail_path.is_some() || !req.pasang_thumbnail { None } else { req.thumbnail.as_deref() };
-    let pkg = prepare::prepare(&app, &req.config, req.download_dir.as_deref(), &req.account_id, &req.folder, &req.mp4, remote_thumb).await?;
+    let pkg = prepare::prepare(app, &req.config, req.download_dir.as_deref(), &req.account_id, &req.folder, &req.mp4, remote_thumb).await?;
     let thumb_path = if !req.pasang_thumbnail { None } else { req.thumbnail_path.clone().or(pkg.thumbnail_path.clone()) };
 
     // 2. Sesi unggah dan pengiriman file.
+    *tahap = "mengunggah";
     let token = youtube::access_token(&req.account_id).await?;
     let total = std::fs::metadata(&pkg.mp4_path).map_err(|e| format!("MP4 tidak terbaca: {e}"))?.len();
     if total == 0 {
@@ -448,17 +473,19 @@ pub async fn youtube_send(app: AppHandle, request: SendRequest, on_progress: Cha
     }
     let client = upload_client()?;
     tell(&on_progress, "mengunggah", Some(0), None);
-    let session = start_session(&client, &token, total, &metadata(&req, &publish_at)).await?;
+    let session = start_session(&client, &token, total, &metadata(req, &publish_at)).await?;
     let body = upload_file(&client, &session, &pkg.mp4_path, total, &on_progress).await?;
     let video_id = serde_json::from_str::<Value>(&body)
         .ok()
         .and_then(|v| v["id"].as_str().map(str::to_string))
         .ok_or("YouTube menerima file tetapi tidak memberi ID video. Cek di YouTube Studio sebelum mengirim ulang.".to_string())?;
     let url = format!("https://www.youtube.com/shorts/{video_id}");
+    sendlog::catat(app, Entry::baru(&req.account_id, PLATFORM, "diterima", "ok").tahap("mengunggah").folder(&req.folder).video_id(&video_id));
 
     // 3. Catat ke manifest sekarang, supaya video tidak terunggah dua kali kalau langkah berikutnya gagal.
+    *tahap = "manifest";
     let mut peringatan = Vec::new();
-    let manifest_tersimpan = match write_manifest(&req, &video_id, &url).await {
+    let manifest_tersimpan = match write_manifest(req, &video_id, &url).await {
         Ok(()) => true,
         Err(e) => {
             peringatan.push(format!("Video sudah di YouTube (ID {video_id}) tetapi manifest gagal ditulis: {e}"));
@@ -467,6 +494,7 @@ pub async fn youtube_send(app: AppHandle, request: SendRequest, on_progress: Cha
     };
 
     // 4. Tunggu pemrosesan; thumbnail baru bisa dipasang setelah selesai.
+    *tahap = "memproses";
     let api = youtube::http()?;
     let token = youtube::access_token(&req.account_id).await.unwrap_or(token);
     let mut last: Option<Value> = None;
@@ -498,6 +526,7 @@ pub async fn youtube_send(app: AppHandle, request: SendRequest, on_progress: Cha
     }
 
     // 5. Thumbnail.
+    *tahap = "thumbnail";
     if processed {
         if let Some(path) = thumb_path {
             tell(&on_progress, "thumbnail", None, None);
@@ -508,6 +537,7 @@ pub async fn youtube_send(app: AppHandle, request: SendRequest, on_progress: Cha
     }
 
     // 6. Baca ulang untuk memastikan jadwal dan privasi tersimpan seperti yang diminta.
+    *tahap = "memeriksa";
     tell(&on_progress, "memeriksa", None, None);
     let check = match get_video(&api, &token, &video_id).await {
         Ok(v) => Some(v),

@@ -1636,3 +1636,63 @@ button {
   background: var(--line);
   color: var(--muted);
 }
+
+/* Log kirim (F23) di Pengaturan */
+.sendlog {
+  list-style: none;
+  margin: 10px 0;
+  border: 3px solid var(--ink);
+  background: var(--card);
+}
+.sendlog li {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 14px;
+}
+.sendlog li:last-child {
+  border-bottom: 0;
+}
+.sendlog .sl-t,
+.sendlog .sl-f {
+  font-family: var(--mono);
+}
+.sendlog .sl-t {
+  font-size: 12px;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.sendlog .sl-f {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sendlog .sl-m {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-word;
+}
+.sendlog .sl-h {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 2px 6px;
+  border: 2px solid var(--ink);
+}
+.sendlog .sl-gagal .sl-h {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+.sendlog .sl-peringatan .sl-h {
+  background: var(--yellow);
+}
+.sendlog .sl-ok .sl-h {
+  color: var(--green);
+  border-color: var(--green);
+}

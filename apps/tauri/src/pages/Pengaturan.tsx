@@ -3,6 +3,7 @@ import { open as pickFolder } from "@tauri-apps/plugin-dialog";
 import { useEffect, useMemo, useState } from "react";
 
 import { appVersion, checkForUpdate, installUpdate, updateError, type Update } from "../lib/updater";
+import LogKirim from "../components/LogKirim";
 import { listBrowsers, openUploadPage, type BrowserInfo } from "../lib/browser";
 import {
   GOOGLE_CLIENT_ID,
@@ -529,6 +530,8 @@ export default function Pengaturan() {
           </div>
         </div>
       </section>
+
+      <LogKirim accounts={accounts} />
 
       {/* Pembaruan aplikasi */}
       <section className="label">

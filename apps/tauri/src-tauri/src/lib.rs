@@ -4,6 +4,7 @@ mod prepare;
 mod r2;
 mod scan;
 mod secrets;
+mod sendlog;
 mod youtube;
 mod youtube_send;
 
@@ -34,7 +35,10 @@ pub fn run() {
             youtube::youtube_connect,
             youtube::youtube_check,
             youtube::youtube_disconnect,
-            youtube_send::youtube_send
+            youtube_send::youtube_send,
+            sendlog::sendlog_baca,
+            sendlog::sendlog_buka_folder,
+            sendlog::sendlog_hapus
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
