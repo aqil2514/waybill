@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kebijakan Privasi | Waybill</title>
-<meta name="description" content="Kebijakan privasi Waybill: data apa yang dipakai aplikasi, penyimpanan lokal, izin YouTube dan Facebook, dan cara mencabutnya.">
+<meta name="description" content="Kebijakan privasi Waybill: data apa yang dipakai aplikasi, penyimpanan lokal, izin YouTube, Facebook, dan Instagram, dan cara mencabutnya.">
 <link rel="icon" href="img/ikon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -26,6 +26,7 @@
 <ul>
 <li>Waybill berjalan sepenuhnya di komputermu. Pengembang tidak punya server yang menerima datamu.</li>
 <li>Kunci dan izin disimpan di Windows Credential Manager (penyimpanan kata sandi Windows) di perangkatmu sendiri.</li>
+<li>Untuk Instagram, jadwal dan token berada di Cloudflare Worker di akun Cloudflare milikmu sendiri, bukan di server pengembang.</li>
 <li>Tidak ada iklan, pelacak, analitik, atau penjualan data.</li>
 <li>Data akun Google hanya dipakai untuk mengunggah dan menjadwalkan videomu ke YouTube, atas perintahmu.</li>
 </ul>
@@ -46,14 +47,20 @@
 <p>Jika kamu menyambungkan Halaman Facebook, Waybill login lewat Meta (Facebook Login for Business) dan meminta tiga izin: <span class="mono">pages_show_list</span> untuk mengetahui Halaman mana yang kamu pilih, <span class="mono">pages_read_engagement</span> untuk membaca nama Halaman dan status Reel yang baru dikirim, dan <span class="mono">pages_manage_posts</span> untuk mengunggah dan menjadwalkan Reels atas perintahmu.</p>
 <p>Waybill tidak membaca pesan, daftar teman, atau data profil pribadimu. Token Halaman disimpan di Windows Credential Manager di perangkatmu. Nama Halaman dan statusnya hanya ditampilkan di aplikasi dan tidak dikirim ke pihak lain. Untuk mencabut izin, hapus Waybill di Facebook: Pengaturan > Integrasi bisnis. Tombol Putuskan di aplikasi hanya menghapus token di perangkatmu.</p>
 
+<h3>Instagram (lewat Worker milikmu sendiri)</h3>
+<p>Instagram tidak menyediakan jadwal tayang lewat API resminya. Karena itu, untuk menjadwalkan Reels Instagram, Waybill bekerja bersama sebuah <b>Cloudflare Worker yang kamu pasang sendiri di akun Cloudflare milikmu</b>. Untuk itu Waybill meminta dua izin tambahan di login Meta yang sama dengan Halaman Facebook: <span class="mono">instagram_basic</span> untuk mengenali akun Instagram profesional yang tertaut ke Halamanmu, dan <span class="mono">instagram_content_publish</span> untuk menerbitkan Reels atas perintahmu.</p>
+<p>Saat kamu menjadwalkan sebuah Reel, Waybill mengirim ke Worker milikmu: token Halaman Facebook, nama berkas video di bucket R2-mu, caption, dan jam rilis. Worker membaca video langsung dari bucket R2-mu, mengirimnya ke Instagram pada jam rilis, lalu menulis hasilnya (ID dan alamat Reel) ke <span class="mono">manifest.json</span>. Token Halaman disimpan di database D1 di akun Cloudflare-mu dalam keadaan terenkripsi (AES-GCM); kuncinya ada di secret Worker. Tugas yang sudah terbit atau gagal dibuang otomatis setelah 90 hari.</p>
+<p>Semua itu berada di akun Cloudflare-mu. Pengembang Waybill tidak punya akses ke Worker, database, token, atau videomu. Alamat Worker dan kunci API-nya disimpan di Windows Credential Manager di komputermu. Waybill tidak membaca pesan, komentar, pengikut, atau data Instagram lain di luar akun yang kamu hubungkan.</p>
+<p>Untuk menghentikan akses: tombol Putuskan di aplikasi hanya menghapus token di komputermu. Token di Worker hilang bila kamu menghapus database D1 atau Worker-nya di dasbor Cloudflare. Izin di sisi Meta dicabut dengan menghapus Waybill di Facebook: Pengaturan > Integrasi bisnis.</p>
+
 <h3>Pengaturan lokal</h3>
 <p>Nama akun, jam bawaan, dan pilihan lain disimpan di berkas pengaturan di komputermu. Video yang diunduh untuk dikirim disimpan di folder yang kamu pilih.</p>
 
 <h3>Log kirim</h3>
-<p>Untuk membantu menelusuri unggahan yang gagal, Waybill mencatat tiap pengiriman ke YouTube atau Facebook dan sambungan akun di sebuah berkas log di komputermu: waktu, akun, tahap, hasil, nama folder video, dan pesan galat. Token, Client Secret, dan alamat sesi unggah tidak dicatat. Log tidak dikirim ke mana pun dan bisa dibuka atau dihapus kapan saja dari halaman Pengaturan.</p>
+<p>Untuk membantu menelusuri unggahan yang gagal, Waybill mencatat tiap pengiriman ke YouTube, Facebook, atau Instagram dan sambungan akun di sebuah berkas log di komputermu: waktu, akun, tahap, hasil, nama folder video, dan pesan galat. Token, Client Secret, dan alamat sesi unggah tidak dicatat. Log tidak dikirim ke mana pun dan bisa dibuka atau dihapus kapan saja dari halaman Pengaturan.</p>
 
 <h2>Dengan siapa data dibagikan</h2>
-<p>Waybill terhubung langsung dari komputermu ke layanan yang kamu atur sendiri: Cloudflare R2 dan Google/YouTube. Pengembang tidak menerima, menyimpan, atau melihat datamu. Waybill juga memeriksa versi terbaru ke GitHub Releases untuk pembaruan otomatis; GitHub dapat melihat alamat IP seperti pada permintaan web biasa.</p>
+<p>Waybill terhubung langsung dari komputermu ke layanan yang kamu atur sendiri: Cloudflare (R2 dan Worker milikmu), Google/YouTube, dan Meta (Facebook dan Instagram). Pengembang tidak menerima, menyimpan, atau melihat datamu. Waybill juga memeriksa versi terbaru ke GitHub Releases untuk pembaruan otomatis; GitHub dapat melihat alamat IP seperti pada permintaan web biasa.</p>
 <p>Halaman web ini memakai huruf yang disimpan sendiri, tidak memakai cookie atau analitik. Tombol Unduh menanyakan rilis terbaru ke GitHub, sehingga GitHub dapat melihat alamat IP pengunjung.</p>
 
 <h2>Pernyataan penggunaan data Google</h2>

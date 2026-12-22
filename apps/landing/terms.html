@@ -23,7 +23,7 @@
 <p class="lead">Dengan memasang atau memakai Waybill, kamu setuju dengan ketentuan berikut. Singkat saja, karena aplikasinya sederhana: ia membantu menyiapkan dan mengirim videomu sendiri.</p>
 
 <h2>1. Tentang Waybill</h2>
-<p>Waybill adalah aplikasi desktop gratis dan open source untuk Windows. Ia membaca folder video di bucket Cloudflare R2 milikmu, menyusun antrean unggah, mencatat status, dan untuk YouTube dan Halaman Facebook dapat mengirim serta menjadwalkan video dari aplikasi. Kode sumbernya ada di <a href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a>.</p>
+<p>Waybill adalah aplikasi desktop gratis dan open source untuk Windows. Ia membaca folder video di bucket Cloudflare R2 milikmu, menyusun antrean unggah, mencatat status, dan untuk YouTube dan Halaman Facebook dapat mengirim serta menjadwalkan video dari aplikasi. Untuk Instagram, penjadwalan dikerjakan oleh Cloudflare Worker yang kamu pasang sendiri (kodenya ada di repo yang sama). Kode sumbernya ada di <a href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a>.</p>
 
 <h2>2. Akun dan kunci milikmu</h2>
 <p>Kamu memakai bucket, kunci, dan akun platform milikmu sendiri. Kamu bertanggung jawab menjaga kerahasiaannya dan memberi izin hanya sesuai keperluan (misalnya token R2 yang dibatasi ke satu bucket). Waybill menyimpannya di perangkatmu dan tidak mengirimnya ke pengembang. Lihat <a href="privacy.html">Kebijakan Privasi</a>.</p>
@@ -33,6 +33,8 @@
 <li>Kamu bertanggung jawab atas video, judul, deskripsi, dan thumbnail yang kamu kirim, termasuk hak cipta dan kepatuhan pada aturan komunitas.</li>
 <li>Kamu wajib mengikuti <a href="https://www.youtube.com/t/terms">Ketentuan Layanan YouTube</a> dan <a href="https://policies.google.com/privacy">Kebijakan Privasi Google</a> saat memakai fitur YouTube, termasuk memberi tahu bila kontenmu dibuat atau diubah secara sintetis.</li>
 <li>Untuk fitur Facebook, kamu wajib mengikuti <a href="https://developers.facebook.com/terms">Ketentuan Platform Meta</a> dan <a href="https://www.facebook.com/terms">Ketentuan Layanan Facebook</a>.</li>
+<li>Untuk fitur Instagram, kamu juga wajib mengikuti <a href="https://help.instagram.com/581066165581870">Ketentuan Penggunaan Instagram</a> dan Ketentuan Platform Meta di atas.</li>
+<li>Worker Cloudflare berjalan di akun Cloudflare milikmu. Kamu bertanggung jawab atas pemasangannya, kunci API-nya, dan kuota atau biaya Cloudflare yang timbul. Pengembang tidak punya akses ke Worker itu.</li>
 <li>Waybill hanya mengirim yang kamu perintahkan. Ia tidak membuat atau mengubah isi videomu.</li>
 </ul>
 
