@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan penggunaan | Waybill</title>
+<meta name="description" content="Cara memakai Waybill: menyiapkan bucket R2, susunan folder video, isi manifest.json, caption, dan alur kirim ke platform.">
+<link rel="icon" href="img/ikon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+ <a class="brand" href="./"><img src="img/ikon.svg" alt=""><span class="cond">Waybill</span></a>
+ <div class="links">
+  <a href="./">Beranda</a><a href="panduan.html">Panduan</a><a href="privacy.html">Privasi</a><a href="terms.html">Ketentuan</a>
+  <a class="unduh" href="https://github.com/aqil2514/waybill/releases/latest">Unduh</a>
+ </div>
+</nav>
+<div class="tape"></div>
+<main class="doc">
+<div class="eyebrow">Untuk versi 0.1.x</div>
+<h1 class="cond">Panduan penggunaan</h1>
+<p class="lead">Waybill tidak membuat video. Ia membaca video yang sudah kamu taruh di bucket Cloudflare R2, lalu membantu menjadwalkan dan mengirimnya. Panduan ini menjelaskan dari pemasangan sampai format berkas yang harus ada di bucket.</p>
+
+<h2>Daftar isi</h2>
+<ul>
+<li><a href="#mulai">1. Memulai</a></li>
+<li><a href="#bucket">2. Susunan folder di bucket R2</a></li>
+<li><a href="#manifest">3. Isi manifest.json</a> (dengan <a href="#skrip">skrip contoh pembuatnya</a>)</li>
+<li><a href="#caption">4. Berkas caption</a></li>
+<li><a href="#alur">5. Alur memakai aplikasi</a></li>
+<li><a href="#youtube">6. Kirim langsung ke YouTube</a></li>
+<li><a href="#masalah">7. Kalau ada masalah</a></li>
+</ul>
+
+<h2 id="mulai">1. Memulai</h2>
+<ol>
+<li>Unduh pemasang <span class="mono">-setup.exe</span> dari <a href="https://github.com/aqil2514/waybill/releases/latest">halaman Releases</a>, lalu pasang. Kalau Windows menampilkan "Windows melindungi PC Anda", pilih Informasi lebih lanjut, lalu Tetap jalankan.</li>
+<li>Buat bucket di Cloudflare R2 dan satu token API yang dibatasi ke bucket itu (izin baca dan tulis objek).</li>
+<li>Buka <b>Pengaturan</b> di Waybill. Isi alamat endpoint R2, nama bucket, Access Key ID, dan Secret Access Key, lalu tekan <b>Tes koneksi</b>.</li>
+<li>Tambah <b>akun</b>: nama, awalan folder di bucket (misalnya <span class="mono">teman-pulang/</span>), platform yang dipakai, dan jam tayang biasa per platform.</li>
+<li>Pilih browser dan profilnya untuk tiap akun, supaya halaman unggah terbuka di akun yang sudah login.</li>
+</ol>
+<p>Semua isian tersimpan hanya di komputermu. Kunci disimpan di penyimpanan kata sandi Windows.</p>
+
+<h2 id="bucket">2. Susunan folder di bucket R2</h2>
+<p>Setiap akun punya satu folder di bucket. Di dalamnya, setiap video punya satu folder sendiri:</p>
+<pre>&lt;akun&gt;/&lt;nama-folder-video&gt;/
+├─ &lt;slug&gt;-v1.mp4
+├─ thumbnail.jpg
+├─ caption/
+│  ├─ youtube-shorts.txt
+│  ├─ tiktok.txt
+│  ├─ instagram-reels.txt
+│  └─ facebook.txt
+└─ manifest.json</pre>
+<ul>
+<li><b>Nama folder video</b> boleh diawali tanggal rilis, misalnya <span class="mono">2026-12-14-geprek-modal-naik</span>. Tanpa tanggal, misalnya <span class="mono">lupa-bismillah</span>, video dianggap belum bertanggal dan tanggalnya kamu pilih di aplikasi.</li>
+<li><b>Caption</b> hanya perlu ada untuk platform yang aktif di akun itu.</li>
+<li><b>Unggah manifest.json paling akhir</b>, setelah semua berkas lain selesai. Folder tanpa manifest dianggap masih diunggah dan dilewati (tampil sebagai "belum lengkap").</li>
+<li>Waybill tidak memindahkan folder dan tidak menghapus video. Status penjadwalan hanya ditulis ke manifest.json.</li>
+</ul>
+
+<h2 id="manifest">3. Isi manifest.json</h2>
+<p>Ini satu-satunya berkas yang ditulis Waybill. Kamu membuatnya saat menyiapkan video (ada skrip contoh di bawah); Waybill hanya mengubah <span class="mono">tanggal_rilis</span>, <span class="mono">jam_rilis</span>, dan <span class="mono">status</span>. Field lain, termasuk yang tidak dikenal, dibiarkan apa adanya.</p>
+<pre>{
+  "akun": "retailku",
+  "id": "2026-12-14-geprek-modal-naik",
+  "slug": "geprek-modal-naik",
+  "judul": "Jualan Tetap Ramai, Kok Untungnya Makin Tipis?",
+  "tanggal_rilis": "2026-12-14",
+  "jam_rilis": null,
+  "versi": 1,
+  "mp4": {
+    "file": "geprek-modal-naik-v1.mp4",
+    "bytes": 4604742,
+    "sha256": "&lt;hash SHA-256 berkas mp4&gt;"
+  },
+  "thumbnail": "thumbnail.jpg",
+  "caption": {
+    "youtube-shorts": "caption/youtube-shorts.txt",
+    "tiktok": "caption/tiktok.txt"
+  },
+  "status": {
+    "youtube-shorts": null,
+    "tiktok": { "terjadwal_pada": "2026-12-21T10:15:00+07:00" }
+  }
+}</pre>
+
+<table>
+<tr><th>Field</th><th>Arti</th></tr>
+<tr><td class="mono">akun</td><td>Nama folder akun di bucket.</td></tr>
+<tr><td class="mono">id, slug</td><td>Pengenal video. <span class="mono">id</span> unik per akun (tanggal dan slug, atau slug saja).</td></tr>
+<tr><td class="mono">judul</td><td>Judul yang ditampilkan di aplikasi.</td></tr>
+<tr><td class="mono">tanggal_rilis</td><td>Tanggal <span class="mono">YYYY-MM-DD</span>, atau <span class="mono">null</span> kalau belum ditentukan. Waybill mengisinya saat kamu memilih tanggal.</td></tr>
+<tr><td class="mono">jam_rilis</td><td><span class="mono">null</span> berarti pakai jam bawaan akun. Kalau diisi, berupa peta per platform, misalnya <span class="mono">{"tiktok": "19:00", "youtube-shorts": "12:30"}</span>. Platform yang tidak disebut memakai jam bawaan.</td></tr>
+<tr><td class="mono">versi</td><td>Nomor versi video (informasi saja).</td></tr>
+<tr><td class="mono">mp4</td><td><span class="mono">file</span> (nama berkas di folder itu), <span class="mono">bytes</span> (ukuran), dan <span class="mono">sha256</span>. Waybill mencocokkan ukuran dan hash setelah mengunduh, dan menolak berkas yang tidak cocok.</td></tr>
+<tr><td class="mono">thumbnail</td><td>Nama berkas thumbnail (JPG atau PNG).</td></tr>
+<tr><td class="mono">caption</td><td>Peta platform ke berkas caption. Hanya platform di sini yang dianggap punya caption.</td></tr>
+<tr><td class="mono">status.&lt;platform&gt;</td><td><span class="mono">null</span> = belum dijadwalkan. Berisi objek = sudah dijadwalkan (lihat di bawah).</td></tr>
+</table>
+
+<h3>Isi status per platform</h3>
+<table>
+<tr><th>Field</th><th>Arti</th></tr>
+<tr><td class="mono">terjadwal_pada</td><td>Kapan kamu menandainya terjadwal (waktu dengan zona, mis. <span class="mono">+07:00</span>).</td></tr>
+<tr><td class="mono">url</td><td>Opsional. Alamat video di platform; dipakai Riwayat untuk membuka video dengan satu klik. Diisi otomatis untuk kiriman lewat API, atau kamu tempel sendiri.</td></tr>
+<tr><td class="mono">via</td><td><span class="mono">"api"</span> bila dikirim langsung oleh Waybill. Kosong untuk penandaan manual.</td></tr>
+<tr><td class="mono">id</td><td>ID video di platform untuk kiriman lewat API. Ini mencegah video terkirim dua kali.</td></tr>
+</table>
+<p>Nama platform di manifest: <span class="mono">youtube-shorts</span>, <span class="mono">tiktok</span>, <span class="mono">instagram-reels</span>, <span class="mono">facebook</span>.</p>
+
+<h3 id="skrip">Skrip contoh pembuat manifest</h3>
+<p>Waybill tidak membuat manifest.json; kamu yang membuatnya saat menyiapkan folder video. Skrip PowerShell berikut membuatnya otomatis dari isi folder: mengambil mp4 versi tertinggi, menghitung ukuran dan SHA-256, mendaftar caption, dan mengisi tanggal dari nama folder. Skrip hanya membaca folder dan menulis <span class="mono">manifest.json</span> di dalamnya. Sudah dicoba di PowerShell 5.1 (bawaan Windows) dan PowerShell 7.</p>
+<p><a href="contoh/buat-manifest.ps1" download>Unduh buat-manifest.ps1</a></p>
+<pre>&lt;#
+Contoh: membuat manifest.json untuk satu folder video Waybill.
+
+Pemakaian (PowerShell, Windows 10/11):
+  .\buat-manifest.ps1 -Folder "D:\video\retailku\2026-12-14-geprek-modal-naik" -Akun retailku -Judul "Judul video"
+
+Syarat isi folder:
+  &lt;slug&gt;-vN.mp4          (versi tertinggi dipakai; "video-bisu" dan "-render-ulang" dilewati)
+  thumbnail.jpg          (atau thumbnail.png)
+  caption\&lt;platform&gt;.txt (youtube-shorts, tiktok, instagram-reels, facebook)
+
+Setelah itu unggah folder ke R2 dengan manifest.json PALING AKHIR.
+Skrip ini hanya membaca isi folder dan menulis manifest.json di folder itu.
+#&gt;
+param(
+  [Parameter(Mandatory)][string]$Folder,
+  [Parameter(Mandatory)][string]$Akun,
+  [Parameter(Mandatory)][string]$Judul
+)
+
+$ErrorActionPreference = "Stop"
+$dir = (Resolve-Path $Folder).Path
+$id  = Split-Path $dir -Leaf
+
+# Tanggal dari awalan nama folder (YYYY-MM-DD-...). Tanpa awalan: null (dipilih nanti di Waybill).
+$tanggal = $null
+$slug = $id
+if ($id -match '^(\d{4}-\d{2}-\d{2})-(.+)$') { $tanggal = $Matches[1]; $slug = $Matches[2] }
+
+# MP4 versi tertinggi: &lt;slug&gt;-vN.mp4
+$mp4 = Get-ChildItem $dir -Filter "*-v*.mp4" |
+  Where-Object { $_.Name -match '-v(\d+)\.mp4$' -and $_.Name -notmatch 'bisu|render-ulang' } |
+  Sort-Object { [int]([regex]::Match($_.Name, '-v(\d+)\.mp4$').Groups[1].Value) } -Descending |
+  Select-Object -First 1
+if (-not $mp4) { throw "Tidak ada berkas &lt;slug&gt;-vN.mp4 di $dir" }
+$versi = [int]([regex]::Match($mp4.Name, '-v(\d+)\.mp4$').Groups[1].Value)
+
+# Thumbnail
+$thumb = @("thumbnail.jpg", "thumbnail.png") | Where-Object { Test-Path (Join-Path $dir $_) } | Select-Object -First 1
+if (-not $thumb) { throw "Tidak ada thumbnail.jpg atau thumbnail.png di $dir" }
+
+# Caption: satu entri per berkas caption\&lt;platform&gt;.txt
+$caption = [ordered]@{}
+$status  = [ordered]@{}
+$capDir = Join-Path $dir "caption"
+if (Test-Path $capDir) {
+  foreach ($f in Get-ChildItem $capDir -Filter "*.txt" | Sort-Object Name) {
+    $platform = $f.BaseName
+    $caption[$platform] = "caption/$($f.Name)"
+    $status[$platform]  = $null
+  }
+}
+if ($caption.Count -eq 0) { Write-Warning "Folder caption\ kosong atau tidak ada." }
+
+$manifest = [ordered]@{
+  akun          = $Akun
+  id            = $id
+  slug          = $slug
+  judul         = $Judul
+  tanggal_rilis = $tanggal
+  jam_rilis     = $null
+  versi         = $versi
+  mp4           = [ordered]@{
+    file   = $mp4.Name
+    bytes  = $mp4.Length
+    sha256 = (Get-FileHash $mp4.FullName -Algorithm SHA256).Hash.ToLower()
+  }
+  thumbnail     = $thumb
+  caption       = $caption
+  status        = $status
+}
+
+# UTF-8 tanpa BOM
+$json = $manifest | ConvertTo-Json -Depth 5
+$out = Join-Path $dir "manifest.json"
+[System.IO.File]::WriteAllText($out, $json, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "Ditulis: $out"
+</pre>
+<p>Setelah manifest jadi, unggah isi folder ke R2 (misalnya dengan <span class="mono">rclone</span> atau dasbor Cloudflare) dengan manifest.json <b>paling akhir</b>. Isi <span class="mono">jam_rilis</span> dan <span class="mono">status</span> dibiarkan <span class="mono">null</span>; Waybill yang mengisinya nanti.</p>
+
+<h2 id="caption">4. Berkas caption</h2>
+<ul>
+<li><b>instagram-reels.txt, tiktok.txt, facebook.txt:</b> caption utuh, disalin apa adanya ke clipboard.</li>
+<li><b>youtube-shorts.txt:</b> dua blok, judul lalu deskripsi:</li>
+</ul>
+<pre>JUDUL
+Judul video di sini
+
+DESKRIPSI
+Deskripsi video di sini,
+boleh beberapa baris.</pre>
+<p><span class="mono">JUDUL:</span> dan <span class="mono">DESKRIPSI:</span> dengan titik dua juga diterima. Judul YouTube maksimal 100 karakter.</p>
+
+<h2 id="alur">5. Alur memakai aplikasi</h2>
+<ol>
+<li><b>Kalender:</b> lihat video per akun dan per tanggal. Video yang kurang berkas ditandai beserta apa yang kurang (mp4, thumbnail, atau caption platform tertentu).</li>
+<li><b>Tanggal dan jam:</b> untuk video belum bertanggal, pilih tanggal. Jam bawaan akun bisa diganti per video dan per platform.</li>
+<li><b>Label Kirim:</b> klik satu video untuk membuka panel kirimnya. Tekan <b>Unduh video</b>: Waybill mengunduh dari R2 dan memeriksa ukuran serta SHA-256. Lalu <b>Salin caption</b> (atau Salin judul dan Salin deskripsi untuk YouTube) dan <b>Buka folder unduhan</b>, dan buka halaman unggah platform dari panel yang sama.</li>
+<li>Seret video ke halaman unggah, tempel caption, lalu jadwalkan di situs platform.</li>
+<li>Kembali ke Waybill dan tekan <b>Tandai terjadwal</b>. Statusnya ditulis ke manifest.json. Bisa dibatalkan kapan saja.</li>
+<li><b>Riwayat:</b> lihat semua yang sudah dijadwalkan, per hari, dengan filter akun, platform, dan periode.</li>
+</ol>
+
+<h2 id="youtube">6. Kirim langsung ke YouTube</h2>
+<ol>
+<li>Di <b>Pengaturan</b>, isi Client ID dan Client Secret Google OAuth milikmu, lalu tekan <b>Sambungkan</b> pada akun yang dimaksud dan setujui izinnya di browser.</li>
+<li>Pastikan channel yang tertulis di Pengaturan benar. Tiap akun Waybill punya sambungan sendiri.</li>
+<li>Di Label Kirim tab YouTube, tekan <b>Kirim dan jadwalkan</b>. Di dialog, periksa judul, deskripsi, tanggal dan jam (WIB), kategori, pernyataan konten sintetis (AI), "dibuat untuk anak-anak", dan thumbnail.</li>
+<li>Waybill mengunggah video sebagai privat dengan jadwal tayang, menunggu YouTube selesai memproses, memasang thumbnail, lalu mencatat hasilnya ke manifest.json.</li>
+</ol>
+<p>Menandai batal di Waybill <b>tidak menghapus</b> video yang sudah di YouTube. Hapus lewat YouTube Studio. Selama aplikasi Google berstatus pengujian, sambungan bisa kedaluwarsa sekitar seminggu; tinggal sambungkan lagi.</p>
+
+<h2 id="masalah">7. Kalau ada masalah</h2>
+<table>
+<tr><th>Gejala</th><th>Penyebab yang umum</th></tr>
+<tr><td>Kalender kosong atau berhenti "memindai"</td><td>Tes koneksi di Pengaturan gagal, awalan folder akun salah, atau jaringan memblokir R2.</td></tr>
+<tr><td>Video tidak muncul</td><td>manifest.json belum ada di folder itu, atau folder berada di luar awalan akun.</td></tr>
+<tr><td>Video ditandai "kurang"</td><td>mp4 atau thumbnail hilang, ukuran mp4 tidak sama dengan <span class="mono">mp4.bytes</span>, atau caption platform aktif belum ada.</td></tr>
+<tr><td>Unduhan ditolak</td><td>Ukuran atau SHA-256 tidak cocok dengan manifest. Berkasnya dihapus; unggah ulang atau perbarui manifest.</td></tr>
+<tr><td>Izin YouTube tidak berlaku</td><td>Izin dicabut atau kedaluwarsa. Sambungkan ulang di Pengaturan.</td></tr>
+</table>
+<p>Masalah lain atau saran: <a href="https://github.com/aqil2514/waybill/issues">github.com/aqil2514/waybill/issues</a>. Jangan menempelkan kunci atau token di sana.</p>
+</main>
+<footer><b>WAYBILL</b><span>Aplikasi pengunggah konten untuk Windows</span><a class="r" href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a></footer>
+</body>
+</html>

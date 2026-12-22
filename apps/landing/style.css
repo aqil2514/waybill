@@ -206,3 +206,11 @@ footer a:hover{color:#fff}
 .doc .mono{background:#fff;border:1px solid var(--ink);padding:1px 6px;font-size:15px}
 .doc .en{border-left:6px solid var(--ink);padding-left:16px;color:var(--muted);font-size:16px}
 @media(max-width:760px){.doc{padding:40px 20px 64px}.doc h1{font-size:60px}.doc h2{font-size:32px}.doc p,.doc li{font-size:16px}nav .links a:not(.unduh){display:none}nav .links a.unduh{margin-left:0}footer .r2{margin-left:0;display:block}}
+.doc pre{background:#fff;border:3px solid var(--ink);padding:16px 18px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:14px;line-height:1.55;margin:14px 0 18px;white-space:pre}
+.doc table{width:100%;border-collapse:collapse;margin:14px 0 18px;background:#fff;font-size:16px}
+.doc th,.doc td{border:2px solid var(--ink);padding:8px 12px;text-align:left;vertical-align:top}
+.doc th{background:var(--ink);color:var(--yellow);font-family:"JetBrains Mono",monospace;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.doc td.mono{font-size:14px;white-space:nowrap;background:none;border:2px solid var(--ink);padding:8px 12px}
+.doc ol{padding-left:26px;margin-bottom:12px}
+.doc h2[id]{scroll-margin-top:16px}
+@media(max-width:760px){.doc table{font-size:14px}.doc td.mono{white-space:normal}.doc pre{font-size:12px}}

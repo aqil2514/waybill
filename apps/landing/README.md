@@ -11,3 +11,5 @@ Halaman statis (HTML + CSS, tanpa build) dengan gaya **Label Kirim**, sama seper
 Tombol unduh memakai skrip kecil di `index.html` yang mengambil rilis terbaru lewat API GitHub dan mengarah langsung ke berkas `-setup.exe`. Kalau gagal (offline atau batas API), tombol tetap menuju `github.com/aqil2514/waybill/releases/latest`. Sebelum ada rilis yang dipublikasikan, halaman itu belum berisi pemasang.
 
 Melihat di komputer sendiri: buka `apps/landing/index.html` di browser, atau jalankan `npx serve apps/landing`.
+
+`panduan.html` memuat panduan penggunaan, format manifest.json, dan skrip contoh `contoh/buat-manifest.ps1` (diuji di PowerShell 5.1 dan 7). `privacy.html` dan `terms.html` dipakai untuk layar persetujuan Google OAuth; ubah isinya bila cara aplikasi memakai data berubah.
