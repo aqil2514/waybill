@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kebijakan Privasi | Waybill</title>
-<meta name="description" content="Kebijakan privasi Waybill: data apa yang dipakai aplikasi, penyimpanan lokal, izin YouTube, Facebook, dan Instagram, dan cara mencabutnya.">
+<meta name="description" content="Kebijakan privasi Waybill: data apa yang dipakai aplikasi, penyimpanan lokal, izin YouTube, Facebook, Instagram, dan TikTok, dan cara mencabutnya.">
 <link rel="icon" href="img/ikon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -53,14 +53,19 @@
 <p>Semua itu berada di akun Cloudflare-mu. Pengembang Waybill tidak punya akses ke Worker, database, token, atau videomu. Alamat Worker dan kunci API-nya disimpan di Windows Credential Manager di komputermu. Waybill tidak membaca pesan, komentar, pengikut, atau data Instagram lain di luar akun yang kamu hubungkan.</p>
 <p>Untuk menghentikan akses: tombol Putuskan di aplikasi hanya menghapus token di komputermu. Token di Worker hilang bila kamu menghapus database D1 atau Worker-nya di dasbor Cloudflare. Izin di sisi Meta dicabut dengan menghapus Waybill di Facebook: Pengaturan > Integrasi bisnis.</p>
 
+<h3>TikTok (kirim ke draf)</h3>
+<p>Jika kamu menyambungkan akun TikTok, Waybill login lewat TikTok (Login Kit) dan meminta dua izin: <span class="mono">user.info.basic</span> untuk membaca nama tampilan akun yang tersambung, dan <span class="mono">video.upload</span> untuk mengirim videomu ke draf di akun TikTok-mu. Video itu tidak diterbitkan oleh Waybill: kamu membuka draf di aplikasi TikTok, menambahkan caption, dan menerbitkannya sendiri.</p>
+<p>Saat kamu mengirim, Waybill mengunggah berkas video dari komputermu langsung ke TikTok. Token akses dan token penyegar disimpan di Windows Credential Manager di komputermu. Client key dan Client Secret aplikasi TikTok-mu juga disimpan di sana. Waybill tidak membaca video, komentar, pengikut, atau data TikTok lain, dan tidak mengirim datamu ke server pengembang.</p>
+<p>Untuk menghentikan akses: tombol Putuskan di aplikasi menghapus token di komputermu. Izin di sisi TikTok dicabut dari aplikasi TikTok (Pengaturan dan privasi, Keamanan dan izin, Aplikasi dan layanan).</p>
+
 <h3>Pengaturan lokal</h3>
 <p>Nama akun, jam bawaan, dan pilihan lain disimpan di berkas pengaturan di komputermu. Video yang diunduh untuk dikirim disimpan di folder yang kamu pilih.</p>
 
 <h3>Log kirim</h3>
-<p>Untuk membantu menelusuri unggahan yang gagal, Waybill mencatat tiap pengiriman ke YouTube, Facebook, atau Instagram dan sambungan akun di sebuah berkas log di komputermu: waktu, akun, tahap, hasil, nama folder video, dan pesan galat. Token, Client Secret, dan alamat sesi unggah tidak dicatat. Log tidak dikirim ke mana pun dan bisa dibuka atau dihapus kapan saja dari halaman Pengaturan.</p>
+<p>Untuk membantu menelusuri unggahan yang gagal, Waybill mencatat tiap pengiriman ke YouTube, Facebook, Instagram, atau TikTok dan sambungan akun di sebuah berkas log di komputermu: waktu, akun, tahap, hasil, nama folder video, dan pesan galat. Token, Client Secret, dan alamat sesi unggah tidak dicatat. Log tidak dikirim ke mana pun dan bisa dibuka atau dihapus kapan saja dari halaman Pengaturan.</p>
 
 <h2>Dengan siapa data dibagikan</h2>
-<p>Waybill terhubung langsung dari komputermu ke layanan yang kamu atur sendiri: Cloudflare (R2 dan Worker milikmu), Google/YouTube, dan Meta (Facebook dan Instagram). Pengembang tidak menerima, menyimpan, atau melihat datamu. Waybill juga memeriksa versi terbaru ke GitHub Releases untuk pembaruan otomatis; GitHub dapat melihat alamat IP seperti pada permintaan web biasa.</p>
+<p>Waybill terhubung langsung dari komputermu ke layanan yang kamu atur sendiri: Cloudflare (R2 dan Worker milikmu), Google/YouTube, Meta (Facebook dan Instagram), dan TikTok. Pengembang tidak menerima, menyimpan, atau melihat datamu. Waybill juga memeriksa versi terbaru ke GitHub Releases untuk pembaruan otomatis; GitHub dapat melihat alamat IP seperti pada permintaan web biasa.</p>
 <p>Halaman web ini memakai huruf yang disimpan sendiri, tidak memakai cookie atau analitik. Tombol Unduh menanyakan rilis terbaru ke GitHub, sehingga GitHub dapat melihat alamat IP pengunjung.</p>
 
 <h2>Pernyataan penggunaan data Google</h2>
