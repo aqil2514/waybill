@@ -13,3 +13,5 @@ Tombol unduh memakai skrip kecil di `index.html` yang mengambil rilis terbaru le
 Melihat di komputer sendiri: buka `apps/landing/index.html` di browser, atau jalankan `npx serve apps/landing`.
 
 `panduan.html` memuat panduan penggunaan, format manifest.json, dan skrip contoh `contoh/buat-manifest.ps1` (diuji di PowerShell 5.1 dan 7). `privacy.html` dan `terms.html` dipakai untuk layar persetujuan Google OAuth; ubah isinya bila cara aplikasi memakai data berubah.
+
+Skrip contoh/buat-manifest.ps1 harus sama dengan skills/waybill-siapkan-video/scripts/buat-manifest.ps1 (skill untuk AI agent). Ubah keduanya bersamaan.

@@ -31,6 +31,7 @@
 <li><a href="#alur">5. Alur memakai aplikasi</a></li>
 <li><a href="#youtube">6. Kirim langsung ke YouTube</a></li>
 <li><a href="#masalah">7. Kalau ada masalah</a></li>
+<li><a href="#agent">8. Untuk AI agent</a></li>
 </ul>
 
 <h2 id="mulai">1. Memulai</h2>
@@ -236,6 +237,15 @@ boleh beberapa baris.</pre>
 <tr><td>Izin YouTube tidak berlaku</td><td>Izin dicabut atau kedaluwarsa. Sambungkan ulang di Pengaturan.</td></tr>
 </table>
 <p>Masalah lain atau saran: <a href="https://github.com/aqil2514/waybill/issues">github.com/aqil2514/waybill/issues</a>. Jangan menempelkan kunci atau token di sana.</p>
+
+<h2 id="agent">8. Untuk AI agent</h2>
+<p>Kalau video disiapkan oleh asisten AI (misalnya Claude), berikan skill <b>waybill-siapkan-video</b>. Skill ini berisi susunan folder, format caption, batas judul YouTube, aturan manifest.json, daftar pemeriksaan, dan skrip pembuat manifest, supaya agent menghasilkan folder yang langsung terbaca Waybill. Skill juga melarang agent mengubah <span class="mono">status</span> dan jam rilis, atau menaruh kunci di berkas.</p>
+<ul>
+<li><a href="https://github.com/aqil2514/waybill/blob/main/skills/waybill-siapkan-video/SKILL.md">Lihat SKILL.md di GitHub</a></li>
+<li>Pemasangan di Claude Code: salin folder <span class="mono">skills/waybill-siapkan-video</span> ke <span class="mono">.claude/skills/</span> di proyek videomu (atau ke <span class="mono">~/.claude/skills/</span> untuk semua proyek).</li>
+<li>Untuk asisten lain: tempel isi SKILL.md sebagai instruksi sistem atau lampirkan sebagai berkas rujukan.</li>
+</ul>
+
 </main>
 <footer><b>WAYBILL</b><span>Aplikasi pengunggah konten untuk Windows</span><a class="r" href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a></footer>
 </body>

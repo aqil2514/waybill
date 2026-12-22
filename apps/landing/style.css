@@ -69,6 +69,8 @@ nav .links a.unduh{background:var(--yellow);color:var(--ink);padding:12px 18px;f
 .story .l{width:560px;flex:0 0 560px;margin-right:72px}
 .story .l h2{margin-bottom:28px}
 .story .l p{font-size:19px;margin-bottom:16px}
+.story .l p.skill{border:3px solid var(--ink);background:#fff;padding:14px 18px;margin-top:26px;font-size:17px}
+.story .l p.skill a{border-bottom:3px solid var(--yellow);font-weight:500}
 .chain{flex:1;margin-top:58px}
 .link{display:flex;align-items:stretch;border:3px solid var(--ink);background:#fff}
 .link .who{width:190px;flex:0 0 190px;background:var(--ink);color:var(--yellow);font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:40px;text-transform:uppercase;display:flex;align-items:center;padding:0 22px;line-height:1}
