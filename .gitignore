@@ -9,3 +9,7 @@ node_modules/
 target/
 dist/
 internal/
+# Worker: konfigurasi asli (ID database, nama bucket) dan rahasia lokal
+apps/worker/wrangler.toml
+apps/worker/.dev.vars
+apps/worker/.wrangler/

@@ -1,0 +1,23 @@
+# Salin ke wrangler.toml (berkas itu diabaikan git) lalu isi nilai GANTI_...
+# Jangan masukkan nama bucket atau ID database asli ke repo publik.
+name = "waybill-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Tiap menit: siapkan unggahan yang jamnya sudah dekat, terbitkan yang sudah waktunya.
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "waybill"
+database_id = "GANTI_ID_DATABASE_D1"
+
+# Bucket yang sama dengan yang dipakai Waybill (Worker membaca video dan menulis manifest.json).
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "GANTI_NAMA_BUCKET"
+
+# Secret (bukan di berkas ini), dipasang lewat `wrangler secret put` / skrip setup:
+#   API_KEY       kunci acak yang dipakai Waybill (header Authorization: Bearer ...)
+#   TOKEN_SECRET  32 byte acak (base64) untuk mengenkripsi token Instagram di D1
