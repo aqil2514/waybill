@@ -245,6 +245,18 @@ boleh beberapa baris.</pre>
 </ol>
 <p>Selama Reel belum terbit, <b>Batalkan jadwal Instagram</b> membatalkan tugasnya di Worker. Setelah terbit, hapus Reel-nya di Instagram. Kalau Waybill menulis "Perlu login ulang", sambungkan ulang Halaman Facebook; izin Meta berlaku sekitar 90 hari.</p>
 
+<h3>Kirim video ke draf TikTok</h3>
+<p>TikTok tidak menerima caption, judul, ataupun jadwal lewat API tanpa audit. Jalur yang tersedia untuk pemakaian pribadi adalah <b>draf</b>: Waybill mengunggah videonya ke akun TikTok-mu, lalu kamu menempel caption dan menerbitkannya sendiri di aplikasi TikTok.</p>
+<ol>
+<li>Di <a href="https://developers.tiktok.com">developers.tiktok.com</a>, buat aplikasi. Tambahkan produk <b>Login Kit</b> dan <b>Content Posting API</b> dengan scope <span class="mono">user.info.basic</span> dan <span class="mono">video.upload</span>. Jangan minta <span class="mono">video.publish</span> (butuh audit).</li>
+<li>Buka tab <b>Sandbox</b> (tidak perlu review). Isi data dasar (ikon 1024×1024, deskripsi, alamat Ketentuan Layanan dan Kebijakan Privasi), centang platform <b>Desktop</b>, dan daftarkan alamat balik <span class="mono">http://127.0.0.1:*/callback/</span> di Login Kit. Tambahkan akun TikTok-mu sebagai <b>Target User</b>, lalu tekan Apply changes.</li>
+<li>Salin <b>Client key</b> dan <b>Client secret</b> dari tab Sandbox (berbeda dari Production). Di <b>Pengaturan &gt; Koneksi &gt; TikTok · Draf</b>, isi keduanya dan tekan Simpan kredensial.</li>
+<li>Di <b>Pengaturan &gt; Akun</b>, pada baris Akun TikTok, tekan <b>Sambungkan</b> dan login dengan akun yang sudah jadi Target User.</li>
+<li>Di Label Kirim tab TT, tekan <b>Kirim ke draf TikTok</b>. Caption disalin ke clipboard saat tombol ditekan. Setelah selesai, buka aplikasi TikTok <b>di ponsel</b> dan ketuk notifikasi untuk melanjutkan, lalu tempel caption dan terbitkan atau jadwalkan di sana.</li>
+<li>Kembali ke Waybill dan tekan <b>Tandai terjadwal</b> supaya kalender ikut terisi.</li>
+</ol>
+<p>Draf dari API muncul sebagai notifikasi di aplikasi ponsel, <b>bukan</b> di daftar Draf TikTok Studio di web. TikTok membatasi 5 draf yang belum diposting dalam 24 jam.</p>
+
 <h2 id="masalah">7. Kalau ada masalah</h2>
 <table>
 <tr><th>Gejala</th><th>Penyebab yang umum</th></tr>
@@ -253,6 +265,8 @@ boleh beberapa baris.</pre>
 <tr><td>Video ditandai "kurang"</td><td>mp4 atau thumbnail hilang, ukuran mp4 tidak sama dengan <span class="mono">mp4.bytes</span>, atau caption platform aktif belum ada.</td></tr>
 <tr><td>Unduhan ditolak</td><td>Ukuran atau SHA-256 tidak cocok dengan manifest. Berkasnya dihapus; unggah ulang atau perbarui manifest.</td></tr>
 <tr><td>Izin YouTube tidak berlaku</td><td>Izin dicabut atau kedaluwarsa. Sambungkan ulang di Pengaturan.</td></tr>
+<tr><td>TikTok: "Perlu login ulang" atau <span class="mono">scope_not_authorized</span></td><td>Sambungkan ulang akun TikTok dan setujui semua izin di dialog TikTok. Pastikan Client key dan secret yang dimasukkan berasal dari tab Sandbox, dan akun yang login adalah Target User.</td></tr>
+<tr><td>Video TikTok terkirim tetapi tidak ada di Draf TikTok Studio</td><td>Memang begitu: draf dari API muncul sebagai notifikasi di aplikasi TikTok di ponsel, bukan di daftar Draf web.</td></tr>
 <tr><td>Reel Instagram gagal terbit ("Perlu login ulang", "Terlewat", dan sebagainya)</td><td>Token Instagram di Worker kedaluwarsa: sambungkan ulang Halaman Facebook. "Terlewat" berarti Worker tidak sempat menerbitkan dalam 60 menit dari jam rilis; jadwalkan ulang. Status lengkapnya terlihat di tab IG Label Kirim.</td></tr>
 </table>
 <p>Masalah lain atau saran: <a href="https://github.com/aqil2514/waybill/issues">github.com/aqil2514/waybill/issues</a>. Jangan menempelkan kunci atau token di sana.</p>
