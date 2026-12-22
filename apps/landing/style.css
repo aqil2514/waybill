@@ -61,6 +61,11 @@ nav .links a.unduh{background:var(--yellow);color:var(--ink);padding:12px 18px;f
 
 .shot{padding:0 var(--gutter) 110px}
 .shot .frame{border:3px solid var(--ink);background:var(--ink)}
+.demotabs{display:flex;gap:0;margin-bottom:22px}
+.demotabs button{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:15px;letter-spacing:2px;text-transform:uppercase;padding:12px 26px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;margin-right:-3px}
+.demotabs button[aria-selected="true"]{background:var(--yellow)}
+.demotabs button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.demopane[hidden]{display:none}
 .cap{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--muted);margin-top:26px}
 .labelshot{padding:0 30px 50px 34px}
 .labelshot .cap{font-size:11px;margin-top:16px}

@@ -53,13 +53,19 @@
 </section>
 
 <section class="shot demo" id="demo">
- <div class="frame"><video src="img/demo-waybill.mp4" poster="img/demo-waybill-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Demo Waybill: mengirim dan menjadwalkan video ke YouTube dalam empat langkah"></video></div>
- <div class="cap"><span>DEMO 39 DETIK · KIRIM DAN JADWALKAN KE YOUTUBE · REKAMAN ASLI</span><span>Bagian menunggu dipercepat</span></div>
-</section>
-
-<section class="shot demo" id="demo-facebook">
- <div class="frame"><video src="img/demo-waybill-facebook.mp4" poster="img/demo-waybill-facebook-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Demo Waybill: mengirim dan menjadwalkan Reels ke Halaman Facebook dalam empat langkah"></video></div>
- <div class="cap"><span>DEMO 34 DETIK · KIRIM DAN JADWALKAN KE FACEBOOK · REKAMAN ASLI</span><span>Bagian menunggu dipercepat</span></div>
+ <div class="demotabs" role="tablist" aria-label="Pilih demo">
+  <button type="button" role="tab" aria-selected="true" aria-controls="demo-yt" data-demo="yt">YouTube</button>
+  <button type="button" role="tab" aria-selected="false" aria-controls="demo-fb" data-demo="fb">Facebook</button>
+ </div>
+ <div class="demopane" id="demo-yt" role="tabpanel">
+  <div class="frame"><video src="img/demo-waybill.mp4" poster="img/demo-waybill-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Demo Waybill: mengirim dan menjadwalkan video ke YouTube dalam empat langkah"></video></div>
+  <div class="cap"><span>DEMO 39 DETIK · KIRIM DAN JADWALKAN KE YOUTUBE · REKAMAN ASLI</span><span>Bagian menunggu dipercepat</span></div>
+ </div>
+ <div class="demopane" id="demo-fb" role="tabpanel" hidden>
+  <div class="frame"><video src="img/demo-waybill-facebook.mp4" poster="img/demo-waybill-facebook-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo Waybill: mengirim dan menjadwalkan Reels ke Halaman Facebook dalam empat langkah"></video></div>
+  <div class="cap"><span>DEMO 34 DETIK · KIRIM DAN JADWALKAN KE FACEBOOK · REKAMAN ASLI</span><span>Bagian menunggu dipercepat</span></div>
+ </div>
+ <noscript><style>.demopane[hidden]{display:block}.demopane{margin-top:40px}</style></noscript>
 </section>
 
 <section class="story" id="kenapa">
@@ -140,6 +146,18 @@
 </section>
 <footer><b>WAYBILL</b><span>Aplikasi pengunggah konten untuk Windows</span><a class="r" href="panduan.html">Panduan</a><a class="r2" href="privacy.html">Privasi</a><a class="r2" href="terms.html">Ketentuan</a><a class="r2" href="https://github.com/aqil2514/waybill">GitHub</a></footer>
 <script>
+document.querySelectorAll(".demotabs button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".demotabs button").forEach(function (x) {
+      var on = x === b;
+      x.setAttribute("aria-selected", on ? "true" : "false");
+      var pane = document.getElementById(x.getAttribute("aria-controls"));
+      var v = pane.querySelector("video");
+      pane.hidden = !on;
+      if (on) { v.play().catch(function () {}); } else { v.pause(); }
+    });
+  });
+});
 // Arahkan tombol Unduh langsung ke pemasang (.exe) rilis terbaru.
 // Kalau gagal (offline, batas API), tombol tetap menuju halaman Releases.
 fetch("https://api.github.com/repos/aqil2514/waybill/releases/latest")
