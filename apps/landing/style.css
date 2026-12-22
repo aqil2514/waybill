@@ -115,6 +115,8 @@ nav .links a.unduh{background:var(--yellow);color:var(--ink);padding:12px 18px;f
 footer{background:var(--ink);color:#a59e92;padding:34px var(--gutter);display:flex;align-items:center;font-family:"JetBrains Mono",monospace;font-size:14px}
 footer b{color:var(--yellow);font-family:"Barlow Condensed",sans-serif;font-size:30px;font-weight:800;margin-right:20px;line-height:1}
 footer .r{margin-left:auto}
+footer .r2{margin-left:22px}
+footer a:hover{color:#fff}
 
 /* layar sedang */
 @media (max-width:1200px){
@@ -191,3 +193,16 @@ footer .r{margin-left:auto}
   footer b{display:block;font-size:24px;margin-bottom:4px}
   footer .r{display:block;margin-top:2px}
 }
+
+/* halaman dokumen (privasi, ketentuan) */
+.doc{max-width:860px;margin:0 auto;padding:72px 24px 96px}
+.doc h1{font-size:96px;margin:14px 0 28px}
+.doc h2{font-size:40px;margin:48px 0 14px}
+.doc h3{font-family:"JetBrains Mono",monospace;font-size:16px;letter-spacing:1px;text-transform:uppercase;margin:22px 0 6px}
+.doc p,.doc li{font-size:18px;margin-bottom:12px}
+.doc .lead{font-size:22px}
+.doc ul{padding-left:24px;margin-bottom:12px}
+.doc a{border-bottom:2px solid var(--yellow);font-weight:500}
+.doc .mono{background:#fff;border:1px solid var(--ink);padding:1px 6px;font-size:15px}
+.doc .en{border-left:6px solid var(--ink);padding-left:16px;color:var(--muted);font-size:16px}
+@media(max-width:760px){.doc{padding:40px 20px 64px}.doc h1{font-size:60px}.doc h2{font-size:32px}.doc p,.doc li{font-size:16px}nav .links a:not(.unduh){display:none}nav .links a.unduh{margin-left:0}footer .r2{margin-left:0;display:block}}

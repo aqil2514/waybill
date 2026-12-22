@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kebijakan Privasi | Waybill</title>
+<meta name="description" content="Kebijakan privasi Waybill: data apa yang dipakai aplikasi, penyimpanan lokal, izin YouTube, dan cara mencabutnya.">
+<link rel="icon" href="img/ikon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+ <a class="brand" href="./"><img src="img/ikon.svg" alt=""><span class="cond">Waybill</span></a>
+ <div class="links">
+  <a href="./">Beranda</a><a href="privacy.html">Privasi</a><a href="terms.html">Ketentuan</a>
+  <a class="unduh" href="https://github.com/aqil2514/waybill/releases/latest">Unduh</a>
+ </div>
+</nav>
+<div class="tape"></div>
+<main class="doc">
+<div class="eyebrow">Berlaku sejak 22 Desember 2026</div>
+<h1 class="cond">Kebijakan Privasi</h1>
+<p class="lead">Waybill adalah aplikasi desktop untuk Windows yang menyusun antrean unggah video dan, untuk YouTube, mengirim serta menjadwalkannya. Halaman ini menjelaskan data apa yang disentuh aplikasi, ke mana data itu pergi, dan bagaimana kamu mencabutnya.</p>
+
+<h2>Singkatnya</h2>
+<ul>
+<li>Waybill berjalan sepenuhnya di komputermu. Pengembang tidak punya server yang menerima datamu.</li>
+<li>Kunci dan izin disimpan di Windows Credential Manager (penyimpanan kata sandi Windows) di perangkatmu sendiri.</li>
+<li>Tidak ada iklan, pelacak, analitik, atau penjualan data.</li>
+<li>Data akun Google hanya dipakai untuk mengunggah dan menjadwalkan videomu ke YouTube, atas perintahmu.</li>
+</ul>
+
+<h2>Data yang dipakai aplikasi</h2>
+<h3>Cloudflare R2 (bucket milikmu)</h3>
+<p>Waybill membaca daftar folder dan berkas video di bucket R2 yang kamu isi sendiri, mengunduh video yang akan dikirim, dan menulis berkas <span class="mono">manifest.json</span> berisi status unggah. Kunci akses R2 yang kamu masukkan disimpan di Windows Credential Manager dan hanya dikirim ke R2.</p>
+
+<h3>Akun Google dan YouTube</h3>
+<p>Jika kamu menyambungkan akun YouTube, Waybill meminta dua izin:</p>
+<ul>
+<li><span class="mono">youtube.upload</span>: untuk mengunggah video, memasang thumbnail, dan mengatur jadwal tayang atas perintahmu.</li>
+<li><span class="mono">youtube.readonly</span>: untuk memastikan channel mana yang tersambung dan memeriksa status video yang baru dikirim.</li>
+</ul>
+<p>Waybill tidak membaca email, kontak, Drive, atau data Google lain. Token penyegaran (refresh token) hasil izin itu disimpan di Windows Credential Manager di perangkatmu. Data dari YouTube yang dibaca (nama channel dan status video) hanya ditampilkan di aplikasi dan tidak dikirim ke pihak lain.</p>
+
+<h3>Pengaturan lokal</h3>
+<p>Nama akun, jam bawaan, dan pilihan lain disimpan di berkas pengaturan di komputermu. Video yang diunduh untuk dikirim disimpan di folder yang kamu pilih.</p>
+
+<h2>Dengan siapa data dibagikan</h2>
+<p>Waybill terhubung langsung dari komputermu ke layanan yang kamu atur sendiri: Cloudflare R2 dan Google/YouTube. Pengembang tidak menerima, menyimpan, atau melihat datamu. Waybill juga memeriksa versi terbaru ke GitHub Releases untuk pembaruan otomatis; GitHub dapat melihat alamat IP seperti pada permintaan web biasa.</p>
+<p>Halaman web ini memakai huruf yang disimpan sendiri, tidak memakai cookie atau analitik. Tombol Unduh menanyakan rilis terbaru ke GitHub, sehingga GitHub dapat melihat alamat IP pengunjung.</p>
+
+<h2>Pernyataan penggunaan data Google</h2>
+<p>Penggunaan dan pengalihan informasi yang diterima dari Google API oleh Waybill mematuhi <a href="https://developers.google.com/terms/api-services-user-data-policy">Kebijakan Data Pengguna Layanan API Google</a>, termasuk persyaratan Penggunaan Terbatas (Limited Use). Secara khusus:</p>
+<ul>
+<li>Data Google hanya dipakai untuk fitur yang terlihat di aplikasi: mengunggah dan menjadwalkan video ke YouTube.</li>
+<li>Data tidak ditransfer ke pihak lain, kecuali ke Google sendiri untuk menjalankan fitur itu.</li>
+<li>Data tidak dipakai untuk iklan, dan tidak dijual.</li>
+<li>Tidak ada manusia yang membaca data itu. Semuanya hanya ada di komputermu.</li>
+</ul>
+<p class="en">English summary: Waybill's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements. Waybill runs locally on your device, stores tokens in Windows Credential Manager, and sends data only to Google (YouTube) and your own Cloudflare R2 bucket. No data is sent to the developer.</p>
+
+<h2>Menghapus data dan mencabut izin</h2>
+<ul>
+<li><b>Putuskan YouTube:</b> di Pengaturan Waybill, tekan PUTUSKAN pada akunnya. Izin dicabut di Google dan tokennya dihapus dari komputermu.</li>
+<li><b>Cabut dari sisi Google:</b> buka <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, pilih Waybill, lalu hapus aksesnya.</li>
+<li><b>Hapus semua data lokal:</b> copot pemasangan Waybill dan hapus entri "Waybill" di Windows Credential Manager serta folder pengaturannya.</li>
+</ul>
+<p>Video yang sudah terkirim ke YouTube tidak ikut terhapus saat sambungan diputus. Kelola atau hapus lewat YouTube Studio.</p>
+
+<h2>Anak-anak</h2>
+<p>Waybill ditujukan untuk pembuat konten dewasa dan tidak mengumpulkan data dari anak-anak.</p>
+
+<h2>Perubahan kebijakan</h2>
+<p>Jika kebijakan ini berubah, versi baru dipublikasikan di halaman ini dengan tanggal yang diperbarui.</p>
+
+<h2>Kontak</h2>
+<p>Pertanyaan atau permintaan terkait privasi: buka isu di <a href="https://github.com/aqil2514/waybill/issues">github.com/aqil2514/waybill/issues</a>. Jangan menempelkan kunci atau token di sana.</p>
+</main>
+<footer><b>WAYBILL</b><span>Aplikasi pengunggah konten untuk Windows</span><a class="r" href="https://github.com/aqil2514/waybill">github.com/aqil2514/waybill</a></footer>
+</body>
+</html>
