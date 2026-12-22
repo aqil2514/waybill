@@ -1,6 +1,6 @@
 ---
 name: waybill-siapkan-video
-description: Menyiapkan folder video yang bisa dibaca aplikasi Waybill: susunan folder di bucket Cloudflare R2, manifest.json (ukuran dan SHA-256 mp4), dan berkas caption per platform (YouTube Shorts, TikTok, Instagram Reels, Facebook). Dipakai saat pengguna meminta video disiapkan, dikemas, atau diunggah ke R2 untuk Waybill, atau meminta membuat atau memeriksa manifest.json dan caption.
+description: "Menyiapkan folder video yang bisa dibaca aplikasi Waybill: susunan folder di bucket Cloudflare R2, manifest.json (ukuran dan SHA-256 mp4), dan berkas caption per platform (YouTube Shorts, TikTok, Instagram Reels, Facebook). Dipakai saat pengguna meminta video disiapkan, dikemas, atau diunggah ke R2 untuk Waybill, atau meminta membuat atau memeriksa manifest.json dan caption."
 ---
 
 # Menyiapkan video untuk Waybill
