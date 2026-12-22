@@ -7,6 +7,7 @@ mod r2;
 mod scan;
 mod secrets;
 mod sendlog;
+mod tiktok;
 mod youtube;
 mod youtube_send;
 
@@ -47,6 +48,10 @@ pub fn run() {
             instagram::instagram_schedule,
             instagram::instagram_jobs,
             instagram::instagram_cancel,
+            tiktok::tiktok_connect,
+            tiktok::tiktok_check,
+            tiktok::tiktok_disconnect,
+            tiktok::tiktok_send,
             sendlog::sendlog_baca,
             sendlog::sendlog_buka_folder,
             sendlog::sendlog_hapus

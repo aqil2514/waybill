@@ -26,6 +26,8 @@ import { checkFacebook, fbScheduleProblem, fbStatusText, type FbStatus } from ".
 import { cancelInstagram, checkWorker, igScheduleProblem, instagramJobs, jobStateText, type IgJob, type WorkerStatus } from "../lib/instagram";
 import { checkYoutube, scheduleProblem, statusText, type YoutubeStatus } from "../lib/youtube";
 import KirimFacebookDialog, { type FbSentInfo } from "./KirimFacebookDialog";
+import KirimTiktokDialog from "./KirimTiktokDialog";
+import { checkTiktok, ttStatusText, type TtStatus } from "../lib/tiktok";
 import KirimInstagramDialog, { workerBlocker, type IgSentInfo } from "./KirimInstagramDialog";
 import KirimYoutubeDialog, { type SentInfo } from "./KirimYoutubeDialog";
 
@@ -63,6 +65,8 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
   const [fbOpen, setFbOpen] = useState(false);
   const [fbConn, setFbConn] = useState<FbStatus | null>(null);
   const [igOpen, setIgOpen] = useState(false);
+  const [ttOpen, setTtOpen] = useState(false);
+  const [ttConn, setTtConn] = useState<TtStatus | null>(null);
   const [worker, setWorker] = useState<WorkerStatus | null>(null);
   const [job, setJob] = useState<IgJob | null>(null);
   const [jobMsg, setJobMsg] = useState<string | null>(null);
@@ -122,6 +126,20 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
       cancelled = true;
     };
   }, [fbTab, fbPageId]);
+
+  // TikTok: kirim ke draf lewat API (tab TT yang belum terjadwal).
+  const ttTab = active?.key === "TT" && active.state.state !== "terjadwal";
+  useEffect(() => {
+    if (!ttTab) return;
+    let cancelled = false;
+    setTtConn(null);
+    checkTiktok(video.accountId)
+      .then((s) => !cancelled && setTtConn(s))
+      .catch(() => !cancelled && setTtConn({ state: "galat", name: null, pesan: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [ttTab, video.accountId]);
 
   // Instagram lewat Worker: status Worker untuk tombol jadwalkan (tab IG yang belum terjadwal), dan status tugas
   // untuk tab IG yang sudah dijadwalkan lewat Worker.
@@ -192,6 +210,9 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           : video.kurang.includes("caption:facebook") || caption.phase !== "ok"
             ? "caption Facebook belum ada"
             : fbScheduleProblem(video.tanggalRilis, active.time);
+
+  const ttBlocker =
+    !video.mp4 || video.kurang.includes("mp4") ? "MP4 belum ada di R2" : null;
 
   const igBlocker =
     !video.mp4 || video.kurang.includes("mp4")
@@ -489,6 +510,19 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
             </small>
           </button>
         )}
+        {ttTab && (
+          <button type="button" className="big send" disabled={Boolean(busy) || Boolean(ttBlocker) || ttConn?.state !== "tersambung"} onClick={() => setTtOpen(true)}>
+            <b className="cond">Kirim ke draf TikTok</b>
+            <small>
+              {ttBlocker ??
+                (ttConn?.state === "tersambung"
+                  ? `Video masuk ke kotak masuk ${ttConn.name ?? "TikTok"}; terbitkan sendiri di aplikasi TikTok`
+                  : ttConn === null
+                    ? "memeriksa sambungan akun…"
+                    : `${ttStatusText(ttConn)}; sambungkan di Pengaturan`)}
+            </small>
+          </button>
+        )}
         {igTab && (
           <button type="button" className="big send" disabled={Boolean(busy) || Boolean(igBlocker) || Boolean(workerBlocker(worker, igId))} onClick={() => setIgOpen(true)}>
             <b className="cond">Jadwalkan ke Instagram</b>
@@ -618,6 +652,10 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
             onClose={() => setFbOpen(false)}
             onSent={(info) => setelahKirim(info, "Facebook")}
           />
+        )}
+
+        {ttOpen && account && (
+          <KirimTiktokDialog video={video} account={account} r2={r2} caption={captionText} onClose={() => setTtOpen(false)} />
         )}
 
         {igOpen && account && (

@@ -15,6 +15,15 @@ import {
   type FbPage,
   type FbStatus,
 } from "../lib/facebook";
+import {
+  TT_CLIENT_KEY,
+  TT_CLIENT_SECRET,
+  checkTiktok,
+  connectTiktok,
+  disconnectTiktok,
+  ttStatusText,
+  type TtStatus,
+} from "../lib/tiktok";
 import { WORKER_KEY, WORKER_URL, checkWorker, syncInstagram, type WorkerStatus } from "../lib/instagram";
 import { listBrowsers, openUploadPage, type BrowserInfo } from "../lib/browser";
 import {
@@ -70,7 +79,7 @@ function slugify(text: string): string {
 }
 
 type Tab = "koneksi" | "akun" | "unggah" | "aplikasi";
-type Panel = "r2" | "google" | "facebook" | "worker";
+type Panel = "r2" | "google" | "facebook" | "worker" | "tiktok";
 
 export default function Pengaturan() {
   const [tab, setTab] = useState<Tab>("koneksi");
@@ -343,6 +352,69 @@ export default function Pengaturan() {
     }
   };
 
+  // TikTok (kirim ke draf): kunci aplikasi TikTok dan sambungan per akun.
+  const [ttKey, setTtKey] = useState("");
+  const [ttSecret, setTtSecret] = useState("");
+  const [ttSecretSaved, setTtSecretSaved] = useState(false);
+  const [ttPesan, setTtPesan] = useState<{ teks: string; galat: boolean } | null>(null);
+  const [tt, setTt] = useState<Record<string, { sibuk: boolean; status?: TtStatus; pesan?: string }>>({});
+
+  const setTtFor = (id: string, patch: { sibuk?: boolean; status?: TtStatus; pesan?: string }) =>
+    setTt((m) => ({ ...m, [id]: { ...(m[id] ?? { sibuk: false }), ...patch, sibuk: patch.sibuk ?? false } }));
+
+  const periksaTt = (id: string) => {
+    setTtFor(id, { sibuk: true, pesan: undefined });
+    checkTiktok(id)
+      .then((status) => setTtFor(id, { sibuk: false, status }))
+      .catch(() => setTtFor(id, { sibuk: false }));
+  };
+
+  useEffect(() => {
+    invoke<string | null>("secret_get", { name: TT_CLIENT_KEY })
+      .then((v) => setTtKey(v ?? ""))
+      .catch(() => {});
+    invoke<boolean>("secret_has", { name: TT_CLIENT_SECRET })
+      .then(setTtSecretSaved)
+      .catch(() => {});
+    saved.accounts.filter((a) => "TT" in a.platforms).forEach((a) => periksaTt(a.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const simpanTiktok = async () => {
+    setTtPesan(null);
+    try {
+      if (ttKey.trim()) await invoke("secret_set", { name: TT_CLIENT_KEY, value: ttKey.trim() });
+      if (ttSecret.trim()) {
+        await invoke("secret_set", { name: TT_CLIENT_SECRET, value: ttSecret.trim() });
+        setTtSecretSaved(true);
+        setTtSecret("");
+      }
+      setTtPesan({ teks: "Tersimpan di Windows Credential Manager.", galat: false });
+    } catch (err) {
+      setTtPesan({ teks: typeof err === "string" ? err : "Gagal menyimpan. Penyimpanan aman hanya ada di jendela aplikasi.", galat: true });
+    }
+  };
+
+  const sambungkanTt = async (account: Account) => {
+    setTtFor(account.id, { sibuk: true, pesan: "Menunggu login di browser..." });
+    try {
+      const status = await connectTiktok(account);
+      setTtFor(account.id, { sibuk: false, status, pesan: undefined });
+    } catch (err) {
+      setTtFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal menyambungkan." });
+    }
+  };
+
+  const putuskanTt = async (account: Account) => {
+    setTtFor(account.id, { sibuk: true, pesan: undefined });
+    try {
+      await disconnectTiktok(account.id);
+      setTtFor(account.id, { sibuk: false, status: { state: "belum", name: null, pesan: null }, pesan: "Token dihapus dari komputer ini. Untuk mencabut izin di TikTok: Pengaturan dan privasi, Aplikasi." });
+    } catch (err) {
+      setTtFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal memutuskan." });
+    }
+  };
+
   const dirty = useMemo(
     () => JSON.stringify({ r2, accounts, urls, downloadDir }) !== JSON.stringify(saved),
     [r2, accounts, urls, downloadDir, saved],
@@ -470,6 +542,8 @@ export default function Pengaturan() {
   const ytTersambung = accounts.filter((a) => yt[a.id]?.status?.state === "tersambung").length;
   const fbDipilih = accounts.filter((a) => a.fbPageId).length;
   const googleTerisi = Boolean(googleId.trim() && googleSecretSaved);
+  const ttTerisi = Boolean(ttKey.trim() && ttSecretSaved);
+  const ttTersambung = accounts.filter((a) => tt[a.id]?.status?.state === "tersambung").length;
   const fbTerisi = Boolean(fbAppId.trim() && fbConfigId.trim() && fbSecretSaved);
   const tiles: { id: Panel; judul: string; lampu: "g" | "y" | "r" | "n"; status: string; ringkas: string }[] = [
     {
@@ -497,6 +571,13 @@ export default function Pengaturan() {
       lampu: fbTerisi ? (fbDipilih > 0 ? "g" : "y") : "n",
       status: fbTerisi ? "Terisi" : "Belum diisi",
       ringkas: fbTerisi ? `${fbDipilih} Halaman dipilih untuk akun` : "Isi ID aplikasi, konfigurasi, dan kunci",
+    },
+    {
+      id: "tiktok",
+      judul: "TikTok · Draf",
+      lampu: ttTerisi ? (ttTersambung > 0 ? "g" : "y") : "n",
+      status: ttTerisi ? "Terisi" : "Belum diisi",
+      ringkas: ttTerisi ? `${ttTersambung} dari ${accounts.filter((a) => "TT" in a.platforms).length} akun tersambung` : "Isi client key dan secret",
     },
     {
       id: "worker",
@@ -810,6 +891,47 @@ export default function Pengaturan() {
             </span>
           </div>
           {workerPesan && <div className={workerPesan.galat ? "hint err" : "hint"}>{workerPesan.teks}</div>}
+        </div>
+      </section>
+
+      {/* TikTok: kirim video ke draf (Content Posting API, jalur Upload, scope video.upload) */}
+      <section className="label" hidden={tampil("koneksi") || panel !== "tiktok"}>
+        <div className="label-top">
+          <h2 className="cond">TikTok (draf)</h2>
+          <small>Upload</small>
+        </div>
+        <div className="label-body two">
+          <div className="field">
+            <label htmlFor="tt-key">Client key</label>
+            <div className="input">
+              <input id="tt-key" value={ttKey} onChange={(e) => setTtKey(e.target.value.trim())} placeholder="dari TikTok for Developers, aplikasi Anda" spellCheck={false} autoComplete="off" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="tt-secret">Client secret</label>
+            <div className="input">
+              <input
+                id="tt-secret"
+                type="password"
+                value={ttSecret}
+                onChange={(e) => setTtSecret(e.target.value.trim())}
+                placeholder={ttSecretSaved ? "tersimpan di Windows Credential Manager (ketik untuk mengganti)" : ""}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+            <div className="hint">
+              Dari TikTok for Developers: aplikasi Anda dengan produk Login Kit dan Content Posting API (scope user.info.basic dan video.upload). Daftarkan alamat balik
+              http://127.0.0.1:*/callback/ di Login Kit, dan tambahkan akun TikTok Anda sebagai pengguna uji. Video masuk ke draf TikTok; TikTok tidak menerima caption atau jadwal lewat
+              jalur ini, jadi terbitkan sendiri di aplikasi TikTok. Disimpan di Windows Credential Manager.
+            </div>
+          </div>
+          <div className="dir-actions">
+            <button type="button" className="mini" onClick={() => void simpanTiktok()} disabled={!ttKey.trim() && !ttSecret.trim()}>
+              SIMPAN KREDENSIAL
+            </button>
+          </div>
+          {ttPesan && <div className={ttPesan.galat ? "hint err" : "hint"}>{ttPesan.teks}</div>}
         </div>
       </section>
 
@@ -1186,6 +1308,27 @@ export default function Pengaturan() {
                       Akun dengan profil Facebook pribadi tidak bisa lewat API; biarkan kosong dan unggah lewat browser. Di dialog login, centang Halaman yang akan dipakai.
                     </span>
                   )}
+                </div>
+              )}
+
+              {"TT" in account.platforms && (
+                <div className="browser-row">
+                  <label>Akun TikTok</label>
+                  <div className="browser-pick">
+                    <span className="yt-state">
+                      {tt[account.id]?.sibuk && !tt[account.id]?.status ? "Memeriksa..." : tt[account.id]?.status ? ttStatusText(tt[account.id].status!) : "Belum diperiksa"}
+                    </span>
+                    <button type="button" className="mini" disabled={tt[account.id]?.sibuk} onClick={() => void sambungkanTt(account)}>
+                      {tt[account.id]?.status?.state === "tersambung" ? "SAMBUNGKAN ULANG" : "SAMBUNGKAN"}
+                    </button>
+                    {tt[account.id]?.status && tt[account.id].status!.state !== "belum" && (
+                      <button type="button" className="mini ghost" disabled={tt[account.id]?.sibuk} onClick={() => void putuskanTt(account)}>
+                        PUTUSKAN
+                      </button>
+                    )}
+                  </div>
+                  {tt[account.id]?.pesan && <span className="hint">{tt[account.id].pesan}</span>}
+                  <span className="hint">Video dikirim ke draf TikTok akun ini; caption dan jadwal diatur sendiri di aplikasi TikTok. Login memakai profil browser akun (kalau dipilih).</span>
                 </div>
               )}
 
