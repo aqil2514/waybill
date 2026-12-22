@@ -129,6 +129,24 @@ pub fn apply_api_upload(manifest_text: &str, platform: &str, terjadwal_pada: &st
     render(&value)
 }
 
+/// Fase 5: jadwalkan lewat Worker. Menandai platform terjadwal (seperti F9) dan menambah `via: "worker"` dan
+/// `job` (ID tugas di Worker). Worker menambah `id`, `url`, `terbit_pada` sendiri setelah Reel terbit.
+pub fn apply_worker_job(manifest_text: &str, platform: &str, terjadwal_pada: &str, job_id: &str) -> Result<String, String> {
+    if job_id.trim().is_empty() {
+        return Err("ID tugas kosong.".to_string());
+    }
+    let marked = apply_status(manifest_text, platform, Some(terjadwal_pada))?;
+    let mut value = parse_object(&marked)?;
+    let entry = value
+        .get_mut("status")
+        .and_then(|s| s.get_mut(platform))
+        .and_then(|e| e.as_object_mut())
+        .ok_or("Status platform tidak ditemukan setelah ditandai.".to_string())?;
+    entry.insert("via".to_string(), Value::String("worker".to_string()));
+    entry.insert("job".to_string(), Value::String(job_id.to_string()));
+    render(&value)
+}
+
 /// F6: jam rilis khusus video untuk satu platform ("HH:MM"), atau `None` untuk kembali ke jam bawaan akun.
 pub fn apply_platform_time(manifest_text: &str, platform: &str, jam: Option<&str>) -> Result<String, String> {
     check_platform(platform)?;
@@ -261,6 +279,22 @@ mod tests {
         assert_eq!(v["extra"]["a"], 1);
         assert!(apply_api_upload(src, "youtube-shorts", "t", " ", "https://x").is_err());
         assert!(apply_api_upload(src, "twitter", "t", "id", "https://x").is_err());
+    }
+
+    #[test]
+    fn tugas_worker_dicatat_dengan_via_dan_job_tanpa_menghapus_isian_lain() {
+        let src = r#"{"id":"x","extra":1,"status":{"instagram-reels":null,"tiktok":{"terjadwal_pada":"t"}}}"#;
+        let out = apply_worker_job(src, "instagram-reels", "2026-12-22T10:00:00+07:00", "job-1").unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        let ig = &v["status"]["instagram-reels"];
+        assert_eq!(ig["terjadwal_pada"], "2026-12-22T10:00:00+07:00");
+        assert_eq!(ig["via"], "worker");
+        assert_eq!(ig["job"], "job-1");
+        assert!(ig.get("id").is_none(), "id baru ada setelah Worker menerbitkan");
+        assert_eq!(v["status"]["tiktok"]["terjadwal_pada"], "t");
+        assert_eq!(v["extra"], 1);
+        assert!(apply_worker_job(src, "instagram-reels", "t", " ").is_err());
+        assert!(apply_worker_job(src, "twitter", "t", "j").is_err());
     }
 
     #[test]

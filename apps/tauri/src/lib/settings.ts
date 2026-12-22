@@ -70,6 +70,9 @@ export interface Account {
   /** Halaman Facebook akun ini untuk kirim lewat API (ID dan nama; token ada di Credential Manager). */
   fbPageId?: string;
   fbPageName?: string;
+  /** Akun Instagram profesional yang terhubung ke Halaman itu (untuk Reels lewat Worker). */
+  igId?: string;
+  igUsername?: string;
 }
 
 export const ACCOUNT_COLORS = ["#2f7d54", "#1f3a5f", "#b8523a", "#1f7585", "#6b4a8a", "#8a6d1f"];

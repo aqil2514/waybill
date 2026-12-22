@@ -1,5 +1,6 @@
 mod browser;
 mod facebook;
+mod instagram;
 mod manifest;
 mod prepare;
 mod r2;
@@ -41,6 +42,11 @@ pub fn run() {
             facebook::facebook_check,
             facebook::facebook_disconnect,
             facebook::facebook_send,
+            instagram::worker_check,
+            instagram::instagram_sync,
+            instagram::instagram_schedule,
+            instagram::instagram_jobs,
+            instagram::instagram_cancel,
             sendlog::sendlog_baca,
             sendlog::sendlog_buka_folder,
             sendlog::sendlog_hapus

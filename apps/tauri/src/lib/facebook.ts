@@ -15,6 +15,8 @@ export const FB_CONFIG_ID = "facebook-config-id";
 export interface FbPage {
   id: string;
   name: string;
+  /** Akun Instagram profesional yang terhubung ke Halaman ini, kalau ada. */
+  ig: { id: string; username: string } | null;
 }
 
 export type FbState = "belum" | "tersambung" | "login_ulang" | "galat";

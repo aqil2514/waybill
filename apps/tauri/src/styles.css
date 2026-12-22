@@ -94,16 +94,183 @@ button {
 
 /* ---------- Pengaturan ---------- */
 .settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 28px 40px;
+  max-width: 1500px;
+}
+.settings [hidden] {
+  display: none !important;
+}
+.set-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.set-head h1 {
+  font-size: 44px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.set-head .savebar {
+  margin-top: 0;
+  gap: 16px;
+}
+.set-tabs {
+  display: flex;
+  border-bottom: 3px solid var(--ink);
+  margin-top: 2px;
+}
+.set-tab {
+  font-size: 22px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 8px 22px;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  margin-right: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.set-tab:hover {
+  background: #efe9dc;
+}
+.set-tab.on {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.set-tab i {
+  font: 700 11px var(--mono);
+  font-style: normal;
+  background: var(--yellow);
+  color: var(--ink);
+  padding: 2px 6px;
+}
+.set-tab i.warn {
+  background: var(--red);
+  color: #fff;
+}
+.tiles {
   display: grid;
-  grid-template-columns: 470px 1fr;
-  gap: 24px;
-  padding: 22px 24px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 1100px) {
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.tile {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.tile:hover {
+  background: #fffdf2;
+}
+.tile.sel {
+  box-shadow: 6px 6px 0 var(--ink);
+  background: #fffbe9;
+}
+.tile b {
+  font-size: 26px;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+.tile .st {
+  font: 700 12px var(--mono);
+  text-transform: uppercase;
+}
+.tile .sub {
+  font: 12px/1.5 var(--mono);
+  color: var(--muted);
+  min-height: 36px;
+}
+.tile .mini {
+  pointer-events: none;
+  background: #fff;
+}
+.tile.sel .mini {
+  background: var(--yellow);
+}
+.dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 7px;
+  border: 2px solid var(--ink);
+  vertical-align: -1px;
+}
+.dot.g {
+  background: var(--green);
+}
+.dot.r {
+  background: var(--red);
+}
+.dot.y {
+  background: var(--yellow);
+}
+.dot.n {
+  background: #fff;
+}
+/* Isian dua kolom di panel Koneksi */
+.label-body.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
   align-items: start;
 }
+.label-body.two > :not(.field) {
+  grid-column: 1 / -1;
+}
 @media (max-width: 1000px) {
-  .settings {
+  .label-body.two {
     grid-template-columns: 1fr;
   }
+}
+/* Baris ringkas akun */
+.acc-sum {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+}
+.acc-sum .conns {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font: 12px var(--mono);
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip {
+  border: 2px solid var(--ink);
+  font: 700 12px var(--mono);
+  padding: 4px 9px;
+  background: #fff;
+}
+.chip.on {
+  background: var(--yellow);
+}
+.chip.off {
+  opacity: 0.4;
 }
 
 .label {
@@ -1507,6 +1674,9 @@ button {
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
+}
+.modal > header .mini {
+  color: var(--ink);
 }
 .modal > header h2 {
   font-size: 26px;

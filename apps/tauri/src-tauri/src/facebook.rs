@@ -212,6 +212,22 @@ fn upload_client() -> Result<reqwest::Client, String> {
 pub struct FbPage {
     pub id: String,
     pub name: String,
+    /// Akun Instagram profesional yang terhubung ke Halaman ini (untuk Reels lewat Worker).
+    pub ig: Option<FbIg>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FbIg {
+    pub id: String,
+    pub username: String,
+}
+
+/// `instagram_business_account` dari balasan Halaman; kosong kalau Halaman belum terhubung ke Instagram.
+pub fn parse_ig(page: &Value) -> Option<FbIg> {
+    let ig = &page["instagram_business_account"];
+    let id = ig["id"].as_str().filter(|s| !s.is_empty())?;
+    Some(FbIg { id: id.to_string(), username: ig["username"].as_str().unwrap_or("").to_string() })
 }
 
 /// Login lewat browser, lalu simpan token tiap Halaman yang diizinkan. Mengembalikan daftar Halaman
@@ -290,15 +306,20 @@ async fn connect(app: &AppHandle, browser: Option<BrowserArg>) -> Result<Vec<FbP
     let mut pages = Vec::new();
     let mut last_error = None;
     for id in ids {
-        let url = graph_url(&id, &[("fields", "id,name,access_token"), ("access_token", &user_token)])?;
-        match get_json(&client, &url).await {
+        // Minta akun Instagram sekalian; kalau izin Instagram belum ada di konfigurasi, ulangi tanpa itu.
+        let url = graph_url(&id, &[("fields", "id,name,access_token,instagram_business_account{id,username}"), ("access_token", &user_token)])?;
+        let reply = match get_json(&client, &url).await {
+            Ok(v) => Ok(v),
+            Err(_) => get_json(&client, &graph_url(&id, &[("fields", "id,name,access_token"), ("access_token", &user_token)])?).await,
+        };
+        match reply {
             Ok(v) => {
                 let (Some(pid), Some(name), Some(token)) = (v["id"].as_str(), v["name"].as_str(), v["access_token"].as_str()) else {
                     last_error = Some("Facebook tidak memberi token untuk salah satu Halaman.".to_string());
                     continue;
                 };
                 secrets::write(&page_token_name(pid)?, token)?;
-                pages.push(FbPage { id: pid.to_string(), name: name.to_string() });
+                pages.push(FbPage { id: pid.to_string(), name: name.to_string(), ig: parse_ig(&v) });
             }
             Err(e) => last_error = Some(e),
         }
@@ -631,6 +652,14 @@ mod tests {
         let user = r#"{"error":{"message":"x","error_user_msg":"Video terlalu pendek","code":1363128}}"#;
         assert!(graph_error(400, user).contains("Video terlalu pendek"));
         assert!(graph_error(502, "bukan json").contains("HTTP 502"));
+    }
+
+    #[test]
+    fn akun_instagram_dibaca_dari_halaman() {
+        let ada = json!({"id": "1", "name": "P", "instagram_business_account": {"id": "17841446578145746", "username": "aqil.co.id"}});
+        assert_eq!(parse_ig(&ada), Some(FbIg { id: "17841446578145746".into(), username: "aqil.co.id".into() }));
+        assert_eq!(parse_ig(&json!({"id": "1", "name": "P"})), None);
+        assert_eq!(parse_ig(&json!({"instagram_business_account": {"id": ""}})), None);
     }
 
     #[test]

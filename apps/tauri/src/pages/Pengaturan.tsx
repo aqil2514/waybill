@@ -15,6 +15,7 @@ import {
   type FbPage,
   type FbStatus,
 } from "../lib/facebook";
+import { WORKER_KEY, WORKER_URL, checkWorker, syncInstagram, type WorkerStatus } from "../lib/instagram";
 import { listBrowsers, openUploadPage, type BrowserInfo } from "../lib/browser";
 import {
   GOOGLE_CLIENT_ID,
@@ -68,7 +69,13 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+type Tab = "koneksi" | "akun" | "unggah" | "aplikasi";
+type Panel = "r2" | "google" | "facebook" | "worker";
+
 export default function Pengaturan() {
+  const [tab, setTab] = useState<Tab>("koneksi");
+  const [panel, setPanel] = useState<Panel>("r2");
+  const [openAcc, setOpenAcc] = useState<string | null>(null);
   const [saved, setSaved] = useState(() => ({ r2: loadR2(), accounts: loadAccounts(), urls: loadUploadUrls(), downloadDir: loadDownloadDir() }));
   const [r2, setR2] = useState<R2Config>(saved.r2);
   const [accounts, setAccounts] = useState<Account[]>(saved.accounts);
@@ -247,10 +254,67 @@ export default function Pengaturan() {
     }
   };
 
-  const pilihHalamanFb = (account: Account, page: FbPage) => {
-    updateAccount(account.id, { fbPageId: page.id, fbPageName: page.name });
-    setFbFor(account.id, { sibuk: false, pilihan: null, pesan: `Halaman ${page.name} dipilih. Tekan Simpan di bawah untuk menyimpan pilihan ini.` });
+  // Instagram (lewat Worker): alamat dan kunci Worker, dan token Halaman yang dikirim ke sana.
+  const [workerUrl, setWorkerUrl] = useState("");
+  const [workerKey, setWorkerKey] = useState("");
+  const [workerKeySaved, setWorkerKeySaved] = useState(false);
+  const [workerPesan, setWorkerPesan] = useState<{ teks: string; galat: boolean } | null>(null);
+  const [worker, setWorker] = useState<WorkerStatus | null>(null);
+  const [workerSibuk, setWorkerSibuk] = useState(false);
+
+  const periksaWorker = () => {
+    setWorkerSibuk(true);
+    checkWorker()
+      .then(setWorker)
+      .catch(() => setWorker({ state: "galat", pesan: "Tidak bisa memeriksa Worker.", akun: [] }))
+      .finally(() => setWorkerSibuk(false));
+  };
+
+  useEffect(() => {
+    invoke<string | null>("secret_get", { name: WORKER_URL })
+      .then((v) => setWorkerUrl(v ?? ""))
+      .catch(() => {});
+    invoke<boolean>("secret_has", { name: WORKER_KEY })
+      .then(setWorkerKeySaved)
+      .catch(() => {});
+    periksaWorker();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const simpanWorker = async () => {
+    setWorkerPesan(null);
+    try {
+      if (workerUrl.trim()) await invoke("secret_set", { name: WORKER_URL, value: workerUrl.trim() });
+      if (workerKey.trim()) {
+        await invoke("secret_set", { name: WORKER_KEY, value: workerKey.trim() });
+        setWorkerKeySaved(true);
+        setWorkerKey("");
+      }
+      setWorkerPesan({ teks: "Tersimpan di Windows Credential Manager.", galat: false });
+      periksaWorker();
+    } catch (err) {
+      setWorkerPesan({ teks: typeof err === "string" ? err : "Gagal menyimpan. Penyimpanan aman hanya ada di jendela aplikasi.", galat: true });
+    }
+  };
+
+  /** Kirim token Halaman ke Worker supaya Reels Instagram akun ini bisa dijadwalkan. */
+  const kirimTokenIg = async (account: Account, page: FbPage): Promise<string> => {
+    if (!page.ig) return " Halaman ini belum terhubung ke akun Instagram profesional, jadi Instagram tetap lewat browser.";
+    try {
+      const nama = await syncInstagram(account.id, page.id, page.ig.id);
+      periksaWorker();
+      return ` Instagram @${nama || page.ig.username} terhubung dan tokennya sudah dikirim ke Worker.`;
+    } catch (err) {
+      return ` Instagram @${page.ig.username} ditemukan, tetapi token belum terkirim ke Worker: ${typeof err === "string" ? err : "gagal"}`;
+    }
+  };
+
+  const pilihHalamanFb = async (account: Account, page: FbPage) => {
+    updateAccount(account.id, { fbPageId: page.id, fbPageName: page.name, igId: page.ig?.id, igUsername: page.ig?.username });
+    setFbFor(account.id, { sibuk: true, pilihan: null, pesan: `Halaman ${page.name} dipilih.` });
     periksaFb(account.id, page.id);
+    const ig = await kirimTokenIg(account, page);
+    setFbFor(account.id, { sibuk: false, pilihan: null, pesan: `Halaman ${page.name} dipilih.${ig} Tekan Simpan di bawah untuk menyimpan pilihan ini.` });
   };
 
   const sambungkanFb = async (account: Account) => {
@@ -258,7 +322,7 @@ export default function Pengaturan() {
     try {
       const pages = await connectFacebook(account);
       if (pages.length === 1) {
-        pilihHalamanFb(account, pages[0]);
+        await pilihHalamanFb(account, pages[0]);
       } else {
         setFbFor(account.id, { sibuk: false, pilihan: pages, pesan: "Pilih Halaman untuk akun ini." });
       }
@@ -272,7 +336,7 @@ export default function Pengaturan() {
     setFbFor(account.id, { sibuk: true, pesan: undefined });
     try {
       await disconnectFacebook(account.id, account.fbPageId);
-      updateAccount(account.id, { fbPageId: undefined, fbPageName: undefined });
+      updateAccount(account.id, { fbPageId: undefined, fbPageName: undefined, igId: undefined, igUsername: undefined });
       setFbFor(account.id, { sibuk: false, status: { state: "belum", pageName: null, pesan: null }, pilihan: null, pesan: "Token Halaman dihapus dari komputer ini. Tekan Simpan. Untuk mencabut izin di Facebook: Pengaturan, Integrasi bisnis." });
     } catch (err) {
       setFbFor(account.id, { sibuk: false, pesan: typeof err === "string" ? err : "Gagal memutuskan." });
@@ -401,16 +465,104 @@ export default function Pengaturan() {
     setShowSecret(true);
   };
 
+  // ---------- Kerangka tab ----------
+  const r2Terisi = Boolean(r2.endpoint && r2.bucket && r2.accessKeyId && (r2.secretAccessKey || r2.secretSaved));
+  const ytTersambung = accounts.filter((a) => yt[a.id]?.status?.state === "tersambung").length;
+  const fbDipilih = accounts.filter((a) => a.fbPageId).length;
+  const googleTerisi = Boolean(googleId.trim() && googleSecretSaved);
+  const fbTerisi = Boolean(fbAppId.trim() && fbConfigId.trim() && fbSecretSaved);
+  const tiles: { id: Panel; judul: string; lampu: "g" | "y" | "r" | "n"; status: string; ringkas: string }[] = [
+    {
+      id: "r2",
+      judul: "Penyimpanan R2",
+      lampu: tes.status === "ok" ? "g" : tes.status === "gagal" ? "r" : r2Terisi ? "y" : "n",
+      status: tes.status === "ok" ? "Tersambung" : tes.status === "gagal" ? "Gagal" : r2Terisi ? "Terisi" : "Belum diisi",
+      ringkas:
+        tes.status === "ok"
+          ? `${tes.result.folders.length} folder terbaca · ${(tes.result.latencyMs / 1000).toFixed(1).replace(".", ",")} detik`
+          : r2Terisi
+            ? "Belum dites di sesi ini"
+            : "Isi endpoint, bucket, dan kunci",
+    },
+    {
+      id: "google",
+      judul: "Google · YouTube",
+      lampu: googleTerisi ? (ytTersambung > 0 ? "g" : "y") : "n",
+      status: googleTerisi ? "Terisi" : "Belum diisi",
+      ringkas: googleTerisi ? `${ytTersambung} dari ${accounts.filter((a) => "YT" in a.platforms).length} channel tersambung` : "Isi Client ID dan secret",
+    },
+    {
+      id: "facebook",
+      judul: "Facebook · Halaman",
+      lampu: fbTerisi ? (fbDipilih > 0 ? "g" : "y") : "n",
+      status: fbTerisi ? "Terisi" : "Belum diisi",
+      ringkas: fbTerisi ? `${fbDipilih} Halaman dipilih untuk akun` : "Isi ID aplikasi, konfigurasi, dan kunci",
+    },
+    {
+      id: "worker",
+      judul: "Instagram · Worker",
+      lampu: worker?.state === "tersambung" ? (worker.akun.some((a) => a.status !== "ok") ? "r" : "g") : worker?.state === "galat" ? "r" : "n",
+      status: worker?.state === "tersambung" ? "Tersambung" : worker?.state === "galat" ? "Galat" : "Belum diisi",
+      ringkas:
+        worker?.state === "tersambung"
+          ? `${worker.akun.length} akun Instagram di Worker`
+          : worker?.state === "galat"
+            ? (worker.pesan ?? "Worker tidak bisa dihubungi")
+            : "Isi alamat dan kunci Worker",
+    },
+  ];
+  const tampil = (t: Tab) => tab !== t;
+
   return (
     <main className="settings">
+      <div className="set-head">
+        <h1 className="cond">Pengaturan</h1>
+        <div className="savebar">
+          <div className="hint">{saveError ?? (dirty ? "Ada perubahan yang belum disimpan" : "Semua perubahan sudah disimpan")}</div>
+          <button type="button" className="btn-save cond" disabled={!dirty} onClick={() => void save()}>
+            Simpan pengaturan
+          </button>
+        </div>
+      </div>
+
+      <nav className="set-tabs" role="tablist" aria-label="Bagian pengaturan">
+        {(
+          [
+            ["koneksi", "Koneksi", null],
+            ["akun", "Akun", String(accounts.length)],
+            ["unggah", "Unggah & unduh", null],
+            ["aplikasi", "Aplikasi", upd.phase === "found" ? "baru" : null],
+          ] as [Tab, string, string | null][]
+        ).map(([id, nama, lencana]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={"set-tab cond" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>
+            {nama}
+            {lencana && <i className={lencana === "baru" ? "warn" : ""}>{lencana}</i>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="tiles" hidden={tampil("koneksi")}>
+        {tiles.map((t) => (
+          <button key={t.id} type="button" className={"tile" + (panel === t.id ? " sel" : "")} aria-pressed={panel === t.id} onClick={() => setPanel(t.id)}>
+            <span className="st">
+              <span className={`dot ${t.lampu}`} />
+              {t.status}
+            </span>
+            <b className="cond">{t.judul}</b>
+            <span className="sub">{t.ringkas}</span>
+            <span className="mini">{panel === t.id ? "SEDANG DIBUKA" : "ATUR"}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="col-left">
       {/* F1: koneksi R2 */}
-      <section className="label">
+      <section className="label" hidden={tampil("koneksi") || panel !== "r2"}>
         <div className="label-top">
           <h2 className="cond">Koneksi R2</h2>
           <small>F1</small>
         </div>
-        <div className="label-body">
+        <div className="label-body two">
           <div className="field">
             <label htmlFor="r2-endpoint">Endpoint</label>
             <div className="input">
@@ -517,12 +669,12 @@ export default function Pengaturan() {
       </section>
 
       {/* F17: kredensial aplikasi developer Google (untuk menyambungkan YouTube) */}
-      <section className="label">
+      <section className="label" hidden={tampil("koneksi") || panel !== "google"}>
         <div className="label-top">
           <h2 className="cond">Google (YouTube)</h2>
           <small>F17</small>
         </div>
-        <div className="label-body">
+        <div className="label-body two">
           <div className="field">
             <label htmlFor="g-id">Client ID</label>
             <div className="input">
@@ -564,12 +716,12 @@ export default function Pengaturan() {
       </section>
 
       {/* Facebook (Halaman): kredensial aplikasi Meta untuk kirim Reels terjadwal */}
-      <section className="label">
+      <section className="label" hidden={tampil("koneksi") || panel !== "facebook"}>
         <div className="label-top">
           <h2 className="cond">Facebook (Halaman)</h2>
           <small>Reels</small>
         </div>
-        <div className="label-body">
+        <div className="label-body two">
           <div className="field">
             <label htmlFor="fb-appid">ID Aplikasi</label>
             <div className="input">
@@ -609,8 +761,60 @@ export default function Pengaturan() {
         </div>
       </section>
 
+      {/* Instagram (lewat Worker): API Instagram tidak punya jadwal, jadi Worker milik sendiri yang menerbitkan tepat waktu */}
+      <section className="label" hidden={tampil("koneksi") || panel !== "worker"}>
+        <div className="label-top">
+          <h2 className="cond">Instagram (Worker)</h2>
+          <small>Reels</small>
+        </div>
+        <div className="label-body two">
+          <div className="field">
+            <label htmlFor="wk-url">Alamat Worker</label>
+            <div className="input">
+              <input id="wk-url" value={workerUrl} onChange={(e) => setWorkerUrl(e.target.value.trim())} placeholder="https://waybill-worker.….workers.dev" spellCheck={false} autoComplete="off" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="wk-key">Kunci API Worker</label>
+            <div className="input">
+              <input
+                id="wk-key"
+                type="password"
+                value={workerKey}
+                onChange={(e) => setWorkerKey(e.target.value.trim())}
+                placeholder={workerKeySaved ? "tersimpan di Windows Credential Manager (ketik untuk mengganti)" : ""}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+            <div className="hint">
+              Instagram tidak menerima jadwal dari aplikasi lain, jadi Reels dijadwalkan lewat Worker Cloudflare milik Anda sendiri (apps/worker). Waybill mengirim video (dibaca
+              Worker langsung dari R2), caption, jam rilis, dan token Halaman ke Worker; Worker menerbitkan tepat waktu. Alamat dan kunci disimpan di Windows Credential Manager.
+            </div>
+          </div>
+          <div className="dir-actions">
+            <button type="button" className="mini" onClick={() => void simpanWorker()} disabled={!workerUrl.trim() && !workerKey.trim()}>
+              SIMPAN
+            </button>
+            <button type="button" className="mini ghost" disabled={workerSibuk} onClick={periksaWorker}>
+              PERIKSA
+            </button>
+            <span className="yt-state">
+              {workerSibuk
+                ? "Memeriksa..."
+                : worker?.state === "tersambung"
+                  ? `Tersambung · ${worker.akun.length} akun Instagram di Worker`
+                  : worker?.state === "galat"
+                    ? (worker.pesan ?? "Tidak bisa menghubungi Worker")
+                    : "Belum diisi"}
+            </span>
+          </div>
+          {workerPesan && <div className={workerPesan.galat ? "hint err" : "hint"}>{workerPesan.teks}</div>}
+        </div>
+      </section>
+
       {/* Alamat halaman unggah per platform (dibuka tombol Siapkan unggah) */}
-      <section className="label">
+      <section className="label" hidden={tampil("unggah")}>
         <div className="label-top">
           <h2 className="cond">Halaman unggah</h2>
           <small>F7</small>
@@ -635,7 +839,7 @@ export default function Pengaturan() {
       </section>
 
       {/* Folder unduhan video (F7) */}
-      <section className="label">
+      <section className="label" hidden={tampil("unggah")}>
         <div className="label-top">
           <h2 className="cond">Folder unduhan</h2>
           <small>F7</small>
@@ -672,10 +876,12 @@ export default function Pengaturan() {
         </div>
       </section>
 
-      <LogKirim accounts={accounts} />
+      <div hidden={tampil("aplikasi")}>
+        <LogKirim accounts={accounts} />
+      </div>
 
       {/* Pembaruan aplikasi */}
-      <section className="label">
+      <section className="label" hidden={tampil("aplikasi")}>
         <div className="label-top">
           <h2 className="cond">Pembaruan</h2>
           <small>{version ? `versi ${version}` : ""}</small>
@@ -704,11 +910,10 @@ export default function Pengaturan() {
       </div>
 
       {/* F2: daftar akun */}
-      <section>
+      <section hidden={tampil("akun")}>
         <div className="accounts-head">
           <div>
-            <h2 className="cond">Akun</h2>
-            <p>Folder, platform aktif, dan jam rilis bawaan tiap akun. Jam bisa diubah per video.</p>
+            <p>Folder, platform aktif, dan jam rilis bawaan tiap akun. Klik UBAH untuk membuka detail akun. Jam bisa diubah per video.</p>
           </div>
           <button type="button" className="add" onClick={addAccount}>
             + TAMBAH AKUN
@@ -736,6 +941,46 @@ export default function Pengaturan() {
             </div>
 
             <div className="acc-main">
+              <div className="acc-sum">
+                <div className="chips">
+                  {PLATFORMS.map((key) => (
+                    <span key={key} className={"chip" + (key in account.platforms ? " on" : " off")}>
+                      {key}
+                      {account.platforms[key] ? ` ${account.platforms[key]!.replace(":", ".")}` : ""}
+                    </span>
+                  ))}
+                </div>
+                <button type="button" className="mini ghost" aria-expanded={openAcc === account.id} onClick={() => setOpenAcc(openAcc === account.id ? null : account.id)}>
+                  {openAcc === account.id ? "TUTUP ▲" : "UBAH ▼"}
+                </button>
+                <div className="conns">
+                  {"YT" in account.platforms && (
+                    <span>
+                      <span className={`dot ${yt[account.id]?.status?.state === "tersambung" ? "g" : "n"}`} />
+                      YouTube
+                    </span>
+                  )}
+                  {"FB" in account.platforms && (
+                    <span>
+                      <span className={`dot ${account.fbPageId ? (fb[account.id]?.status?.state === "tersambung" ? "g" : "y") : "n"}`} />
+                      {account.fbPageId ? `Facebook · ${account.fbPageName ?? "Halaman"}` : "Facebook · manual"}
+                    </span>
+                  )}
+                  {"IG" in account.platforms && (
+                    <span>
+                      <span
+                        className={`dot ${
+                          account.igId ? (worker?.state === "tersambung" && worker.akun.find((a) => a.igId === account.igId)?.status === "ok" ? "g" : "y") : "n"
+                        }`}
+                      />
+                      {account.igId ? `Instagram · @${account.igUsername ?? account.igId}` : "Instagram · manual"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {openAcc === account.id && (
+              <>
               <div className="col">
                 <label>Platform aktif</label>
                 <div className="plats">
@@ -909,7 +1154,7 @@ export default function Pengaturan() {
                         defaultValue=""
                         onChange={(e) => {
                           const page = fb[account.id]?.pilihan?.find((p) => p.id === e.target.value);
-                          if (page) pilihHalamanFb(account, page);
+                          if (page) void pilihHalamanFb(account, page);
                         }}
                       >
                         <option value="" disabled>
@@ -924,6 +1169,18 @@ export default function Pengaturan() {
                     </div>
                   )}
                   {fb[account.id]?.pesan && <span className="hint">{fb[account.id].pesan}</span>}
+                  {account.igId && (
+                    <span className="hint">
+                      Instagram @{account.igUsername ?? account.igId}:{" "}
+                      {worker?.state !== "tersambung"
+                        ? "isi Worker di bagian Instagram (Worker) di atas"
+                        : (() => {
+                            const t = worker.akun.find((a) => a.igId === account.igId);
+                            return !t ? "token belum ada di Worker; Sambungkan ulang Halaman" : t.status === "ok" ? "token tersimpan di Worker" : "token kedaluwarsa; Sambungkan ulang Halaman";
+                          })()}
+                      .
+                    </span>
+                  )}
                   {!account.fbPageId && (
                     <span className="hint">
                       Akun dengan profil Facebook pribadi tidak bisa lewat API; biarkan kosong dan unggah lewat browser. Di dialog login, centang Halaman yang akan dipakai.
@@ -950,16 +1207,11 @@ export default function Pengaturan() {
                   </button>
                 )}
               </div>
+              </>
+              )}
             </div>
           </div>
         ))}
-
-        <div className="savebar">
-          <div className="hint">{saveError ?? (dirty ? "Ada perubahan yang belum disimpan" : "Semua perubahan sudah disimpan")}</div>
-          <button type="button" className="btn-save cond" disabled={!dirty} onClick={() => void save()}>
-            Simpan pengaturan
-          </button>
-        </div>
       </section>
     </main>
   );

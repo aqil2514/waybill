@@ -23,8 +23,10 @@ import {
 import type { VideoItem } from "../lib/scan";
 import { loadDownloadDir, loadUploadUrls, PLATFORM_NAMES, type Account, type PlatformKey, type R2Config } from "../lib/settings";
 import { checkFacebook, fbScheduleProblem, fbStatusText, type FbStatus } from "../lib/facebook";
+import { cancelInstagram, checkWorker, igScheduleProblem, instagramJobs, jobStateText, type IgJob, type WorkerStatus } from "../lib/instagram";
 import { checkYoutube, scheduleProblem, statusText, type YoutubeStatus } from "../lib/youtube";
 import KirimFacebookDialog, { type FbSentInfo } from "./KirimFacebookDialog";
+import KirimInstagramDialog, { workerBlocker, type IgSentInfo } from "./KirimInstagramDialog";
 import KirimYoutubeDialog, { type SentInfo } from "./KirimYoutubeDialog";
 
 interface Props {
@@ -60,6 +62,10 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
   const [ytConn, setYtConn] = useState<YoutubeStatus | null>(null);
   const [fbOpen, setFbOpen] = useState(false);
   const [fbConn, setFbConn] = useState<FbStatus | null>(null);
+  const [igOpen, setIgOpen] = useState(false);
+  const [worker, setWorker] = useState<WorkerStatus | null>(null);
+  const [job, setJob] = useState<IgJob | null>(null);
+  const [jobMsg, setJobMsg] = useState<string | null>(null);
 
   const platform = active?.state.platform;
   const captionMissing = platform ? video.kurang.includes(`caption:${platform}`) : false;
@@ -117,6 +123,46 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
     };
   }, [fbTab, fbPageId]);
 
+  // Instagram lewat Worker: status Worker untuk tombol jadwalkan (tab IG yang belum terjadwal), dan status tugas
+  // untuk tab IG yang sudah dijadwalkan lewat Worker.
+  const igId = account?.igId;
+  const igTab = active?.key === "IG" && active.state.state !== "terjadwal" && Boolean(igId);
+  const igViaWorker = active?.key === "IG" && active.state.state === "terjadwal" && active.state.via === "worker";
+  useEffect(() => {
+    if (!igTab) return;
+    let cancelled = false;
+    setWorker(null);
+    checkWorker()
+      .then((s) => !cancelled && setWorker(s))
+      .catch(() => !cancelled && setWorker({ state: "galat", pesan: "Tidak bisa memeriksa Worker.", akun: [] }));
+    return () => {
+      cancelled = true;
+    };
+  }, [igTab]);
+
+  const muatJob = () => {
+    setJobMsg("memeriksa jadwal di Worker…");
+    instagramJobs(video.folder)
+      .then((list) => {
+        setJob(list[0] ?? null);
+        setJobMsg(list.length ? null : "Tidak ada tugas di Worker untuk video ini.");
+      })
+      .catch((e) => setJobMsg(errorText(e, "Status di Worker tidak terbaca.")));
+  };
+  useEffect(() => {
+    if (!igViaWorker) return;
+    setJob(null);
+    muatJob();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [igViaWorker, video.folder]);
+
+  // Reel sudah terbit di Instagram: samakan tampilan dengan manifest yang ditulis Worker (URL dan ID).
+  useEffect(() => {
+    if (!igViaWorker || job?.state !== "terbit" || !job.permalink || active?.state.url) return;
+    onPatch((v) => ({ ...v, platforms: v.platforms.map((p) => (p.platform === "instagram-reels" ? { ...p, url: job.permalink, videoId: job.mediaId } : p)) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [igViaWorker, job]);
+
   if (!active) {
     return <p className="soon">Akun ini belum punya platform aktif untuk video ini.</p>;
   }
@@ -146,6 +192,17 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
           : video.kurang.includes("caption:facebook") || caption.phase !== "ok"
             ? "caption Facebook belum ada"
             : fbScheduleProblem(video.tanggalRilis, active.time);
+
+  const igBlocker =
+    !video.mp4 || video.kurang.includes("mp4")
+      ? "MP4 belum ada di R2"
+      : !video.tanggalRilis
+        ? "beri tanggal dulu"
+        : !active.time
+          ? "isi jam rilis dulu"
+          : video.kurang.includes("caption:instagram-reels") || caption.phase !== "ok"
+            ? "caption Instagram belum ada"
+            : igScheduleProblem(video.tanggalRilis, active.time);
 
   async function copy(text: string, what: string) {
     try {
@@ -208,6 +265,10 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
     setBusy(value ? "Menyimpan status…" : "Membatalkan tanda…");
     setMsg(null);
     try {
+      // Jadwal lewat Worker harus dibatalkan di Worker dulu, kalau tidak Reel tetap terbit sendiri.
+      if (!value && active.key === "IG" && active.state.via === "worker") {
+        await cancelInstagram(video.accountId, video.folder);
+      }
       await setPlatformStatus(r2, video.folder, active.state.platform, ts);
       onPatch((v) => ({
         ...v,
@@ -284,6 +345,20 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
       ),
     }));
     setMsg({ kind: "ok", text: `Video diunggah dan dijadwalkan di ${tujuan}.` });
+  }
+
+  /** Jadwal Instagram sudah diterima Worker dan manifest ditulis; samakan tampilan tanpa memindai ulang. */
+  function setelahJadwalIg(info: IgSentInfo) {
+    onPatch((v) => ({
+      ...v,
+      tanggalRilis: info.tanggal,
+      platforms: v.platforms.map((p) =>
+        p.platform === "instagram-reels"
+          ? { ...p, state: "terjadwal", terjadwalPada: info.terjadwalPada, url: null, via: "worker", videoId: null, jam: info.jamDiubah ? info.jamKhusus : p.jam }
+          : p,
+      ),
+    }));
+    setMsg({ kind: "ok", text: "Reel dijadwalkan di Worker. Worker menerbitkannya otomatis pada jam rilis." });
   }
 
   const chipClass = (key: PlatformKey) => {
@@ -414,6 +489,21 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
             </small>
           </button>
         )}
+        {igTab && (
+          <button type="button" className="big send" disabled={Boolean(busy) || Boolean(igBlocker) || Boolean(workerBlocker(worker, igId))} onClick={() => setIgOpen(true)}>
+            <b className="cond">Jadwalkan ke Instagram</b>
+            <small>
+              {igBlocker ??
+                workerBlocker(worker, igId) ??
+                `Worker menerbitkan ke @${account?.igUsername ?? "Instagram"} · tayang ${shortDate(video.tanggalRilis as string)} ${showTime(active.time)}`}
+            </small>
+          </button>
+        )}
+        {active.key === "IG" && !done && !igId && (
+          <p className="soon">
+            Belum ada akun Instagram yang terhubung untuk akun ini di Pengaturan (Instagram harus akun profesional yang tertaut ke Halaman Facebook), jadi unggah lewat browser seperti biasa.
+          </p>
+        )}
         {active.key === "FB" && !done && !fbPageId && (
           <p className="soon">Belum ada Halaman Facebook yang dipilih untuk akun ini di Pengaturan, jadi unggah lewat browser seperti biasa (akun pribadi tidak bisa lewat API).</p>
         )}
@@ -474,13 +564,31 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
         )}
 
         <button type="button" className={`mark ${done ? "undo" : ""}`} disabled={Boolean(busy)} onClick={() => void tandai(!done)}>
-          <b className="cond">{done ? "Batalkan tanda terjadwal" : "Tandai terjadwal"}</b>
+          <b className="cond">{done ? (active.state.via === "worker" ? "Batalkan jadwal Instagram" : "Batalkan tanda terjadwal") : "Tandai terjadwal"}</b>
         </button>
 
         {done && active.state.via === "api" && (
           <p className="soon">
             Dijadwalkan lewat API (ID {active.state.videoId}). Membatalkan tanda hanya menghapus catatan di Waybill; video tetap
             terjadwal di {active.key === "FB" ? "Facebook sampai Anda mengubah atau menghapusnya di Meta Business Suite" : "YouTube sampai Anda mengubah atau menghapusnya di YouTube Studio"}.
+          </p>
+        )}
+
+        {done && active.state.via === "worker" && (
+          <p className="soon">
+            Dijadwalkan lewat Worker.{" "}
+            {job ? (
+              <>
+                <b>{jobStateText(job)}</b>
+                {job.state === "terbit" && job.permalink ? ` (${job.permalink})` : ""}.{" "}
+              </>
+            ) : (
+              <>{jobMsg ?? "memeriksa jadwal di Worker…"} </>
+            )}
+            <button type="button" className="linkbtn" onClick={muatJob}>
+              segarkan
+            </button>
+            . Membatalkan jadwal di sini membatalkan tugasnya di Worker, selama Reel belum terbit.
           </p>
         )}
 
@@ -509,6 +617,19 @@ export default function LabelKirim({ video, account, r2, onPatch, renderDatePick
             defaultJam={defaultTime}
             onClose={() => setFbOpen(false)}
             onSent={(info) => setelahKirim(info, "Facebook")}
+          />
+        )}
+
+        {igOpen && account && (
+          <KirimInstagramDialog
+            video={video}
+            account={account}
+            r2={r2}
+            caption={captionText}
+            initialJam={active.time ?? ""}
+            defaultJam={defaultTime}
+            onClose={() => setIgOpen(false)}
+            onSent={setelahJadwalIg}
           />
         )}
 
