@@ -1,16 +1,25 @@
 # Waybill: aplikasi pengunggah konten
 
-Aplikasi Tauri 2 + React untuk Windows yang mengubah folder video per akun di bucket Cloudflare R2 menjadi antrean unggah per akun, per tanggal, per platform (YouTube Shorts, Instagram Reels, TikTok, Facebook). Unggah ke tiap platform tetap Anda lakukan sendiri; Waybill menyiapkan paketnya (video terverifikasi, caption, halaman unggah di profil browser yang benar) dan mencatat statusnya.
+Aplikasi Tauri 2 + React untuk Windows yang mengubah folder video per akun di bucket Cloudflare R2 menjadi antrean unggah per akun, per tanggal, per platform (YouTube Shorts, Instagram Reels, TikTok, Facebook). Video dikirim langsung sejauh platformnya mengizinkan:
+
+| Platform | Cara kirim |
+|---|---|
+| YouTube Shorts | Diunggah dan dijadwalkan dari Waybill |
+| Facebook (Halaman) | Reels dikirim dan dijadwalkan dari Waybill |
+| Instagram Reels | Dijadwalkan lewat Cloudflare Worker milik Anda sendiri ([apps/worker](apps/worker/README.md)) |
+| TikTok | Dikirim ke draf; caption dan penerbitan diselesaikan di aplikasi TikTok |
+| Facebook (profil pribadi) | Unggah sendiri; Waybill menyiapkan paketnya |
 
 Android ditunda sampai versi desktop terbukti dan memang diperlukan.
 
 ## Status
 
-Sudah jalan di [apps/tauri/](apps/tauri/):
+Versi terbaru 0.3.0 ([catatan rilis](docs/release/v0.3.0.md)). Sudah jalan di [apps/tauri/](apps/tauri/) dan [apps/worker/](apps/worker/):
 
-- **Pengaturan:** koneksi R2 dengan tes koneksi, daftar akun (folder, platform aktif, jam bawaan), alamat halaman unggah per platform, browser dan profil Chrome/Edge per akun, folder unduhan.
+- **Pengaturan** (tab Koneksi, Akun, Unggah & unduh, Aplikasi): koneksi R2 dengan tes koneksi, sambungan YouTube, Halaman Facebook, Worker Instagram, dan TikTok, log kirim, daftar akun (folder, platform aktif, jam bawaan), alamat halaman unggah per platform, browser dan profil Chrome/Edge per akun, folder unduhan.
 - **Kalender:** minggu per akun dari pemindaian R2, baki video belum bertanggal, pilih tanggal (ditulis ke `manifest.json`), peringatan slot kembar.
 - **Label Kirim** (panel di Kalender): unduh video dengan cek SHA256, salin judul/deskripsi/caption, salin path dan buka folder, buka halaman unggah, tandai terjadwal, jam per video dan platform, URL video setelah tayang, hapus unduhan manual.
+- **Kirim langsung** (dari Label Kirim): YouTube, Halaman Facebook, jadwal Instagram lewat Worker, dan draf TikTok.
 - **Riwayat:** video yang sudah ditandai terjadwal per hari, status akan tayang / sudah tayang / lewat tanggal, buka video dari URL, pemakaian R2.
 
 Belum (lihat bagian Fase berikutnya di PRD): hapus MP4 lama di R2 (F14), tombol buka thumbnail, peringatan batas karakter caption, analisis performa, ekspor jadwal.
